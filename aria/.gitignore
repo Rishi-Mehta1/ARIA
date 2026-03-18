@@ -1,0 +1,28 @@
+# Python cache and artifacts
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Tooling cache
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Environment files
+.env
+
+# Local storage artifacts
+storage/
+
+# OS/editor files
+.DS_Store
+Thumbs.db
+.vscode/
+
+tests/
