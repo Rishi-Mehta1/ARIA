@@ -426,3 +426,145 @@ What's now possible: the system now answers questions by simultaneously drawing 
   Appended Task 4.4 verification playbook with overview-first entity discovery, explore/path test flows, query-router graph checks, expected `VizGraph` JSON shape, and test commands. Added practical warnings for layout hints, overview cost on large graphs, and URL encoding requirements.
 
 What's now possible: Phase 4 Knowledge Graph layer is fully complete. Every graph response is now shaped as VizGraph(nodes, edges) — Phase 8 can plug React Flow or D3 directly into these endpoints with zero transformation. Phase 5 MCP Tool Layer begins next.
+
+## Task 5.1 — MCP Tool Base Class & Registry
+
+- [created] tools/exceptions.py
+  Added three domain exceptions — `ToolNotFoundError`, `ToolValidationError`, and `ToolExecutionError` — each carrying `tool_name` as a typed attribute alongside the human-readable message. These give Phase 6 orchestration code structured error context without parsing strings.
+
+- [created] tools/base.py
+  Added `ToolParameter`, `ToolSchema`, `ToolResult`, and the abstract `BaseTool` class that all ARIA MCP tools inherit from. `ToolSchema.to_openai_tool()` converts any tool to the OpenAI/Anthropic function-calling wire format; `BaseTool.safe_execute()` is the single public entry point that runs input validation, default injection, execute(), and unhandled-exception catching before logging every outcome.
+
+- [created] tools/registry.py
+  Added `ToolRegistry` — a dict-backed registry with `register()`, `unregister()`, `get()`, `list_tools()`, `to_openai_tools()`, and `execute()`. Exposed `get_registry()` as an `@lru_cache` singleton so the Phase 6 agent and startup code share one instance. `execute()` is the sole dispatch point: it calls `safe_execute()` and returns a `ToolResult(success=False)` for unknown tools rather than raising.
+
+- [created] tools/example_tool.py
+  Added `EchoTool` — a zero-dependency tool that echoes `message * repeat`. It exists exclusively to validate the base class and registry contract end-to-end without requiring any credentials or network access.
+
+- [modified] main.py
+  Added registry initialization to the lifespan startup block: imports `get_registry` and `EchoTool`, registers the echo tool, and logs `tool_count` at INFO level. This is the placeholder hook where Tasks 5.2–5.4 will register their tools.
+
+- [modified] api/routes/chat.py
+  Replaced the single-line placeholder with two live endpoints: `GET /chat/tools` returns all registered tool schemas for agent inspection, and `POST /chat/tools/execute` manually dispatches any registered tool by name — returning a `ToolResult` on success and an HTTP 404 when the tool is not registered. Enables full Swagger-based tool testing before Phase 6 wires the agent.
+
+- [created] tests/test_tool_base.py
+  Added 13 unit tests covering schema shape, `to_openai_tool()` wire format, `execute()` correctness for both happy path and repeat multiplier, `validate_inputs()` for missing required params / wrong types / enum violations, and `safe_execute()` catching unhandled exceptions and injecting defaults.
+
+- [created] tests/test_tool_registry.py
+  Added 13 unit tests covering register/duplicate/unregister, get/is_registered, list_tools/to_openai_tools schema shape, execute dispatch and unknown-tool graceful error, singleton identity, and tool_count accuracy. Each test uses a fresh `ToolRegistry()` fixture to avoid singleton state bleed.
+
+What's now possible: any new tool in Phase 5 just needs to extend `BaseTool`, implement four properties (`name`, `description`, `parameters`, `execute`), and call `registry.register()` at startup — the Phase 6 agent picks it up automatically via `registry.to_openai_tools()` for LLM tool-use prompts and `registry.execute()` for dispatch. No other wiring required.
+
+## Task 5.2 — Web Search Tool
+
+- [created] tools/web_search.py
+  Added `WebSearchResult` and `WebSearchResponse` Pydantic models, plus `WebSearchTool` — a `BaseTool` subclass that calls Tavily as the primary provider and automatically falls back to Serper on any `ToolExecutionError`. The tool checks for configured keys at `execute()` time and returns a `ToolResult(success=False)` with a human-readable message when neither key is present, so the registry and `/chat/tools` endpoint remain fully functional even without credentials.
+
+- [modified] core/config.py
+  Added two optional `str | None` fields — `TAVILY_API_KEY` and `SERPER_API_KEY` — with `None` defaults. No validators are attached; missing-key handling is intentionally delegated to the tool itself so the app always starts cleanly regardless of which search keys are configured.
+
+- [modified] .env.example
+  Appended a `Web Search` section with commented instructions and placeholder values for both keys, including links to the respective API dashboards. This gives developers a single place to configure search credentials.
+
+- [modified] main.py
+  Added `WebSearchTool` import and `registry.register(WebSearchTool())` in the lifespan startup block alongside `EchoTool`. Tool count logged at startup now reflects both registered tools.
+
+- [created] tests/test_web_search.py
+  Added 18 unit tests covering schema shape, enum validation, graceful no-key error, Tavily success path, full field mapping for both providers, `max_results` clamping to 10, `include_answer` forwarding, Tavily→Serper fallback, Serper-only routing, both-providers-fail error, `metadata` contract, and registry/OpenAI-format integration checks. All unit tests mock `httpx.AsyncClient` — zero real network calls. Two `@pytest.mark.integration` tests run live queries when the respective API keys are present in the environment.
+
+What's now possible: the Phase 6 agent can call `registry.execute("web_search", query="...")` to fetch live web results from Tavily with silent Serper fallback — no agent-level error handling required for provider failures. Tasks 5.3 and 5.4 follow the same pattern (extend `BaseTool`, check key at execute time, register at startup) to add Gmail/Calendar and GitHub tools.
+
+## Task 5.3 — Gmail & Calendar MCP Tools
+
+- [added] core/config.py
+  Added five optional Google OAuth2 fields: GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, GOOGLE_REDIRECT_URI, GOOGLE_ACCESS_TOKEN, and GOOGLE_REFRESH_TOKEN. All are optional so the app still starts without them. They are consumed by GoogleTokenManager at runtime.
+
+- [created] tools/google_auth.py
+  Added GoogleTokenManager — a singleton that holds OAuth2 credentials, auto-refreshes expired access tokens via the refresh_token grant, builds the consent URL, and exchanges authorization codes for tokens. Shared by both GmailTool and GoogleCalendarTool to avoid duplicated auth logic.
+
+- [created] tools/gmail_tool.py
+  Added GmailTool (name: gmail_search) which searches a user's Gmail inbox using the Gmail REST API. Supports Gmail query syntax, label filtering, max_results clamping to 25, and optional full body decoding with base64 handling. Detail fetches run concurrently via asyncio.gather with a semaphore(5) cap. Returns graceful ToolResult error if credentials are missing.
+
+- [created] tools/calendar_tool.py
+  Added GoogleCalendarTool (name: google_calendar) which fetches events from Google Calendar within a configurable time range. Defaults to the next 7 days from primary calendar. Extracts Google Meet links from conferenceData, maps attendee emails, and handles 401 responses with a single token refresh retry. Returns graceful ToolResult error if credentials are missing.
+
+- [created] api/routes/auth.py
+  Added three endpoints under /auth: GET /auth/google returns the OAuth2 consent URL (or redirects with ?redirect=true), GET /auth/google/callback exchanges the authorization code and returns tokens for the developer to copy to .env, and GET /auth/status reports whether Google is configured and both tools are ready. Registered in api/routes/__init__.py.
+
+- [modified] api/routes/__init__.py
+  Imported and registered auth_router so /auth/* endpoints are accessible under /api/v1/auth/. Follows the same pattern as existing ingest, query, chat, and graph routers.
+
+- [modified] main.py
+  Added GmailTool and GoogleCalendarTool registration in the lifespan startup block. Both tools register even without credentials — the tools themselves return graceful errors when called without configuration.
+
+- [modified] .env.example
+  Added a documented Google OAuth2 section with GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, GOOGLE_REDIRECT_URI, GOOGLE_ACCESS_TOKEN, and GOOGLE_REFRESH_TOKEN. Includes step-by-step comments guiding developers through the OAuth consent flow.
+
+- [modified] requirements.txt
+  Added google-auth and google-auth-oauthlib to support Google API credential handling. These are lightweight additions that do not affect existing tool behavior.
+
+- [created] tests/test_gmail_tool.py
+  Added 10 unit tests covering schema validation, unconfigured graceful error, successful search result mapping, subject/sender parsing, max_results clamping to 25, fetch_body format selection (metadata vs full), concurrent detail fetching, and registry registration. All HTTP calls are mocked.
+
+- [created] tests/test_calendar_tool.py
+  Added 10 unit tests covering schema validation, unconfigured graceful error, successful event fetch, title/attendee mapping, 7-day default time range, max_results clamping to 50, search_query passthrough, 401 error handling, and registry registration. All HTTP calls are mocked.
+
+- [created] tests/test_google_auth.py
+  Added 14 unit tests for GoogleTokenManager: is_configured with all missing-field variants, cached token path (no HTTP call), expired token refresh, refresh failure raising ToolExecutionError, auth URL scope inclusion, and exchange_code success/failure paths. Also includes 3 integration tests guarded by @pytest.mark.integration.
+
+**What's now possible:** The agent can now read the user's Gmail inbox and Google Calendar in response to natural language questions — "What unread emails do I have from my manager?" or "What meetings do I have this week?" are now fully answerable. Task 5.4 adds GitHub as the final MCP tool before Phase 6 agent orchestration begins.
+
+## Task 5.4 -- GitHub Tool & Custom Tool Template
+
+- [modified] core/config.py
+  Added GITHUB_TOKEN (optional PAT) and GITHUB_API_BASE (defaults to https://api.github.com). Both fields are optional so the app starts without them. GITHUB_API_BASE is configurable for GitHub Enterprise deployments.
+
+- [created] tools/github_tool.py
+  Added GitHubTool (name: github_search) supporting four search types: repos, issues, prs, and code. Unauthenticated requests work for repos/issues/prs with a logged warning; code search requires a token. Returns GitHubRepo or GitHubIssue models depending on search type, with 403 and 422 errors mapped to helpful human-readable messages.
+
+- [modified] main.py
+  Added GitHubTool registration in the lifespan startup block alongside the four existing tools. Tool registers even without a token -- the graceful no-token path is handled inside execute().
+
+- [modified] .env.example
+  Added GitHub section with GITHUB_TOKEN and GITHUB_API_BASE, including comments explaining required token scopes and unauthenticated rate limits.
+
+- [created] tools/TOOL_TEMPLATE.py
+  Added a fully commented plug-in template with step-by-step instructions, all required BaseTool abstractions filled with real working examples, and explicit rules covering naming, credential checking, error handling, and testing. Any new tool can be added in under 10 minutes by copying and customizing this file.
+
+- [created] tools/TOOLS_REGISTRY.md
+  Added a living registry document listing all 5 registered tools, their required credentials, auth patterns, and rate limits. Includes the 6-step checklist for adding future tools and design rules shared across the tool layer.
+
+- [created] tests/test_github_tool.py
+  Added 16 unit tests covering schema validation, search type enum, repo/issue field mapping, PR query augmentation (is:pr appended), code search token requirement, max_results clamping to 30, unauthenticated header omission, 403 rate-limit error, 422 invalid-query error, registry registration, and openai tool list inclusion. All HTTP calls mocked. Three integration tests gated behind @pytest.mark.integration.
+
+**What's now possible:** Phase 5 MCP Tool Layer is fully complete -- 5 tools registered (echo, web_search, gmail_search, google_calendar, github_search), all accessible via registry.execute(). The TOOL_TEMPLATE.py and TOOLS_REGISTRY.md mean any future tool takes under 10 minutes to add. Phase 6 orchestration agent begins next -- it will call registry.to_openai_tools() to expose all tools to the LLM and registry.execute() to run them.
+
+---
+
+## Task 6.1 — Agent Core with Tool-Use Loop
+
+- [created] agent/models.py
+  Added Pydantic v2 models for the agent system: AgentRequest (query, session_id, max_iterations, tools_override), AgentResponse (answer, steps, tool_calls_made, iterations), AgentStep (iteration, thought, tool_name, tool_input, tool_result, was_final), and ToolCallRecord (flat audit record). These models define the contract between the API endpoint and the agent loop.
+
+- [created] agent/tool_definitions.py
+  Defined three internal tools in static OpenAI function-call format: rag_search (semantic + hybrid RAG retrieval), graph_query (Neo4j NL translation), and fusion_search (concurrent RAG + graph). These are NOT in the MCP ToolRegistry because they need request-scoped pipeline handles. Includes INTERNAL_TOOL_NAMES set for routing and get_internal_tool_descriptions() for the /agent/tools endpoint.
+
+- [created] agent/system_prompt.py
+  Contains the AGENT_SYSTEM_PROMPT instructing the LLM to think step-by-step, choose the right tool per question type, never fabricate, and cite contributing tools. build_system_prompt() injects the available tool name list into the prompt dynamically.
+
+- [created] agent/executor.py
+  InternalToolExecutor routes rag_search → SemanticSearcher.retrieve_and_rerank() + ContextPacker, graph_query → NLGraphTranslator.execute(), and fusion_search → FusionPipeline.run(). All outputs are serialized to plain-text strings the LLM can consume. Errors are caught and returned as ToolResult(success=False) — never raised.
+
+- [created] agent/core.py
+  ARIAAgent implements the full tool-use loop: builds combined tool list (internal + MCP), sends to LLM with tools= parameter, dispatches tool_calls to InternalToolExecutor or ToolRegistry based on tool name, appends tool-role messages, and loops until no tool_calls or max_iterations. Preserves reasoning_details in message history. get_agent() provides a singleton. Hard stop at max_iterations appends a note to the answer.
+
+- [modified] api/routes/chat.py
+  Added two new endpoints: GET /api/v1/chat/agent/tools (lists all tools the agent sees — internal + MCP, names + descriptions) and POST /api/v1/chat/agent (accepts AgentRequest, runs ARIAAgent.run(), returns AgentResponse). Existing /tools and /tools/execute endpoints unchanged.
+
+- [modified] main.py
+  Added agent singleton initialization in the lifespan startup block (get_agent() call) so the agent is ready before the first request.
+
+- [created] tests/test_agent.py
+  Added 23 unit tests covering: model defaults and shapes (5), tool definitions (4), system prompt construction (2), InternalToolExecutor routing for all 3 internal tools + error handling (5), and ARIAAgent loop behavior — direct answer, single tool call, max_iterations guard, tools_override filtering, reasoning_details preservation, tool error recovery, and MCP tool routing (7). All tests mock the LLM and use canned responses.
+
+**What's now possible:** The ARIA agent can accept any natural-language question, autonomously decide which tools to call (RAG search, graph query, fusion, web search, Gmail, Calendar, GitHub), execute them in a loop, and produce a grounded answer with full step-by-step traceability. The agent is accessible at POST /api/v1/chat/agent and its available tools at GET /api/v1/chat/agent/tools.

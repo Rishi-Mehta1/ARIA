@@ -74,8 +74,33 @@ async def lifespan(_: FastAPI):
     bm25_recovered = get_bm25_index().recover_from_qdrant()
     if bm25_recovered:
         logger.info("BM25 index recovered from Qdrant", extra={"recovered_chunks": bm25_recovered})
-    get_embeddings()
+    try:
+        get_embeddings()
+    except Exception as emb_err:
+        logger.warning(
+            "Embedding model not loaded at startup — will retry lazily on first query",
+            extra={"error": str(emb_err)},
+        )
     ping_services()
+
+    # Register MCP tools (idempotent — safe for repeated lifespan calls in tests)
+    from tools.registry import get_registry
+    from tools.example_tool import EchoTool
+    from tools.web_search import WebSearchTool
+    from tools.gmail_tool import GmailTool
+    from tools.calendar_tool import GoogleCalendarTool
+    from tools.github_tool import GitHubTool
+    registry = get_registry()
+    for tool in [EchoTool(), WebSearchTool(), GmailTool(), GoogleCalendarTool(), GitHubTool()]:
+        if not registry.is_registered(tool.name):
+            registry.register(tool)
+    logger.info("Tool registry initialized", extra={"tool_count": registry.tool_count})
+
+    # Initialize agent singleton
+    from agent.core import get_agent
+    agent = get_agent()
+    logger.info("ARIA agent initialized", extra={"tool_count": registry.tool_count})
+
     yield
     close_neo4j_driver()
     logger.info("ARIA API shutting down")

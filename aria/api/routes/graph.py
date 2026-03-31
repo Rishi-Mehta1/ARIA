@@ -28,6 +28,11 @@ from graph.viz_models import ExploreRequest, ExploreResponse, GraphOverview, Viz
 router = APIRouter(prefix="/graph", tags=["Graph"])
 
 
+@router.get("/")
+async def graph_root() -> dict:
+    return {"route": "graph", "status": "ok"}
+
+
 def _collect_entities_across_types(limit_per_type: int = 200) -> list[EntityNode]:
     store = get_neo4j_store()
     merged: dict[str, EntityNode] = {}

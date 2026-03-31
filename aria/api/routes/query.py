@@ -6,6 +6,7 @@ import asyncio
 import time
 
 from fastapi import APIRouter, HTTPException, Query
+from openai import APIConnectionError, APIStatusError, RateLimitError
 from pydantic import BaseModel, Field, field_validator, model_validator
 
 from core.config import get_settings
@@ -319,6 +320,23 @@ async def rag_search(request: RAGEndpointRequest) -> RAGResponse:
         )
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except RateLimitError as exc:
+        raise HTTPException(
+            status_code=429,
+            detail=f"RAG provider rate-limited request: {exc}",
+        ) from exc
+    except APIConnectionError as exc:
+        raise HTTPException(
+            status_code=503,
+            detail=f"RAG provider connection error: {exc}",
+        ) from exc
+    except APIStatusError as exc:
+        # Preserve upstream status when available; otherwise treat as bad gateway.
+        status_code = exc.status_code or 502
+        raise HTTPException(
+            status_code=status_code,
+            detail=f"RAG provider request failed: {exc}",
+        ) from exc
     except RuntimeError as exc:
         raise HTTPException(status_code=503, detail=f"RAG backend unavailable: {exc}") from exc
 

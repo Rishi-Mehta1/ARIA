@@ -1,0 +1,7 @@
+# Local AI tool settings
+.claude/settings.local.json
+
+# Python cache at repo root
+.pytest_cache/
+
+

@@ -8,15 +8,18 @@ __pycache__/
 .venv/
 venv/
 env/
-
+CLAUDE.md
 # Tooling cache
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
 
+Testing-Guide.md
+Changes-Guide.md
+
 # Environment files
 .env
-
+.claude/
 # Local storage artifacts
 storage/
 
@@ -24,5 +27,5 @@ storage/
 .DS_Store
 Thumbs.db
 .vscode/
-
+.claude/settings.local.json
 tests/

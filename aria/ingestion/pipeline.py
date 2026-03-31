@@ -45,7 +45,10 @@ class IngestionPipeline:
         try:
             extractor = get_extractor(doc_record.doc_type)
             if doc_record.doc_type.value == "url":
-                assert isinstance(extractor, URLExtractor)
+                if not isinstance(extractor, URLExtractor):
+                    raise TypeError(
+                        f"Expected URLExtractor for URL doc type, got {type(extractor).__name__}"
+                    )
                 extracted = await extractor.extract_async(str(doc_record.source_url))
             else:
                 loop = asyncio.get_running_loop()

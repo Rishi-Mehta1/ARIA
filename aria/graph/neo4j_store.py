@@ -96,8 +96,11 @@ class Neo4jStore:
                     "chunk_id": getter("chunk_id", ""),
                 }
                 return rel_type, rel_props
-            except Exception:  # noqa: BLE001
-                pass
+            except Exception as exc:  # noqa: BLE001
+                logger.debug(
+                    "Failed to extract relation properties; using defaults",
+                    extra={"error": str(exc)},
+                )
 
         return "RELATED_TO", {}
 

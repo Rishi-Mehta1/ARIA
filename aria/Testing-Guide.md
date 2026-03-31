@@ -2343,3 +2343,713 @@ pytest tests/test_nl_translator.py -v -m integration
 ### ✅ Task 4.2 Complete
 
 Natural-language graph questions are now translated and executed automatically, with explicit confidence, disambiguation, and execution metadata in response.
+
+---
+
+## Task 5.1 — MCP Tool Base Class & Registry
+
+> Last updated: Task 5.1 - MCP Tool Base Class & Registry
+> ⚠️ No API keys required — all steps and tests run fully offline.
+
+**What this verifies:** The tool base class, registry singleton, EchoTool registration, and the two new `/api/v1/chat/tools` endpoints work correctly end-to-end.
+
+**Prerequisites:**
+- `.venv` activated
+- `docker-compose up -d` running (Qdrant)
+- `.env` populated (app must start; tool layer itself requires no external keys)
+
+---
+
+### Step 1 — Start the server
+
+```powershell
+uvicorn main:app --reload --host 0.0.0.0 --port 8000
+```
+
+> ✅ Expected: Startup log includes `"Tool registry initialized"` with `tool_count: 1`.
+
+---
+
+### Step 2 — Inspect registered tools
+
+Open Swagger at `http://127.0.0.1:8000/docs` and call:
+
+```
+GET /api/v1/chat/tools
+```
+
+or via curl:
+
+```powershell
+curl http://127.0.0.1:8000/api/v1/chat/tools
+```
+
+> ✅ Expected: JSON array with one entry — the `echo` tool schema including `name`, `description`, and `parameters` (message + repeat).
+
+---
+
+### Step 3 — Execute EchoTool via Swagger
+
+```
+POST /api/v1/chat/tools/execute
+```
+
+Request body:
+
+```json
+{
+  "tool_name": "echo",
+  "inputs": { "message": "hello", "repeat": 2 }
+}
+```
+
+> ✅ Expected: `success: true`, `result.echo: "hellohello"`, `tool_name: "echo"`.
+
+---
+
+### Step 4 — Test unknown tool name
+
+```powershell
+curl -X POST "http://127.0.0.1:8000/api/v1/chat/tools/execute" -H "Content-Type: application/json" -d "{\"tool_name\": \"nonexistent\", \"inputs\": {}}"
+```
+
+> ✅ Expected: HTTP 404 with detail message `"Tool 'nonexistent' is not registered."`.
+
+---
+
+### Step 5 — Test missing required parameter (via registry, not HTTP)
+
+Use Swagger or curl to execute echo with an empty inputs dict:
+
+```powershell
+curl -X POST "http://127.0.0.1:8000/api/v1/chat/tools/execute" -H "Content-Type: application/json" -d "{\"tool_name\": \"echo\", \"inputs\": {}}"
+```
+
+> ✅ Expected: HTTP 200 with `success: false` and `error` describing the missing `message` parameter. The endpoint never raises 500 on tool validation failures.
+
+---
+
+### Step 6 — Run unit tests
+
+```powershell
+pytest tests/test_tool_base.py tests/test_tool_registry.py -v
+```
+
+> ✅ Expected: All tests pass. No external services or API keys needed.
+
+```
+tests/test_tool_base.py::test_echo_tool_schema PASSED
+tests/test_tool_base.py::test_to_openai_tool_format PASSED
+tests/test_tool_base.py::test_echo_tool_execute PASSED
+tests/test_tool_base.py::test_echo_tool_repeat PASSED
+tests/test_tool_base.py::test_validate_inputs_missing_required PASSED
+tests/test_tool_base.py::test_validate_inputs_wrong_type PASSED
+tests/test_tool_base.py::test_validate_inputs_enum_constraint PASSED
+tests/test_tool_base.py::test_validate_inputs_enum_valid PASSED
+tests/test_tool_base.py::test_validate_inputs_all_valid PASSED
+tests/test_tool_base.py::test_safe_execute_catches_exception PASSED
+tests/test_tool_base.py::test_safe_execute_validation_failure_returns_tool_result PASSED
+tests/test_tool_base.py::test_safe_execute_happy_path PASSED
+tests/test_tool_base.py::test_safe_execute_fills_default PASSED
+tests/test_tool_registry.py::test_register_tool PASSED
+tests/test_tool_registry.py::test_register_duplicate_raises PASSED
+tests/test_tool_registry.py::test_unregister_tool PASSED
+tests/test_tool_registry.py::test_unregister_nonexistent_is_noop PASSED
+tests/test_tool_registry.py::test_get_tool_returns_correct_instance PASSED
+tests/test_tool_registry.py::test_get_unknown_tool_returns_none PASSED
+tests/test_tool_registry.py::test_is_registered_false_for_unknown PASSED
+tests/test_tool_registry.py::test_list_tools_returns_schemas PASSED
+tests/test_tool_registry.py::test_to_openai_tools_format PASSED
+tests/test_tool_registry.py::test_execute_via_registry PASSED
+tests/test_tool_registry.py::test_execute_unknown_tool_returns_error_result PASSED
+tests/test_tool_registry.py::test_singleton_same_instance PASSED
+tests/test_tool_registry.py::test_tool_count_property PASSED
+```
+
+---
+
+### ✅ Task 5.1 Complete
+
+The MCP tool foundation is in place. Any tool added in Tasks 5.2–5.4 only needs to extend `BaseTool`, implement four properties, and call `registry.register()` — the Phase 6 agent picks it up automatically via `registry.to_openai_tools()` and `registry.execute()`.
+
+---
+
+## Task 5.2 — Web Search Tool
+
+> Last updated: Task 5.2 - Web Search Tool
+> ⚠️ Unit tests run fully offline — no API key required.
+> Integration tests require `TAVILY_API_KEY` and/or `SERPER_API_KEY` in `.env`.
+
+**What this verifies:** `WebSearchTool` registers in the tool registry, returns a graceful error when no key is configured, calls Tavily or Serper correctly when a key is present, and falls back from Tavily to Serper automatically on failure.
+
+**Prerequisites:**
+- `.venv` activated
+- `docker-compose up -d` running (Qdrant)
+- `.env` populated with app-required fields
+
+---
+
+### Step 1 — Start server and confirm web_search appears in tool list
+
+```powershell
+uvicorn main:app --reload --host 0.0.0.0 --port 8000
+```
+
+```powershell
+curl http://127.0.0.1:8000/api/v1/chat/tools
+```
+
+> ✅ Expected: JSON array includes both `echo` and `web_search` entries. Startup log shows `tool_count: 2`.
+> ✅ `web_search` schema contains 4 parameters: `query`, `max_results`, `include_answer`, `search_depth`.
+
+---
+
+### Step 2 — Execute with no API keys configured
+
+Ensure `.env` has no `TAVILY_API_KEY` or `SERPER_API_KEY` set (or both empty), then:
+
+```powershell
+curl -X POST "http://127.0.0.1:8000/api/v1/chat/tools/execute" -H "Content-Type: application/json" -d "{\"tool_name\": \"web_search\", \"inputs\": {\"query\": \"latest AI news\"}}"
+```
+
+> ✅ Expected: HTTP 200, `success: false`, `error` message mentions `TAVILY_API_KEY` or `SERPER_API_KEY`.
+> ✅ Server does NOT crash — tool still registered and functional otherwise.
+
+---
+
+### Step 3 — Execute with Tavily key configured
+
+Add to `.env`:
+```
+TAVILY_API_KEY=tvly-xxxxxxxxxxxx
+```
+
+Restart server, then:
+
+```powershell
+curl -X POST "http://127.0.0.1:8000/api/v1/chat/tools/execute" -H "Content-Type: application/json" -d "{\"tool_name\": \"web_search\", \"inputs\": {\"query\": \"latest AI news\", \"max_results\": 3}}"
+```
+
+> ✅ Expected: `success: true`, `result.provider_used: "tavily"`, `result.results` array with title, url, snippet, source for each entry.
+
+---
+
+### Step 4 — Test Tavily → Serper fallback
+
+Set an invalid Tavily key and a valid Serper key in `.env`:
+```
+TAVILY_API_KEY=invalid-key
+SERPER_API_KEY=your-real-serper-key
+```
+
+Restart, then repeat the execute call above.
+
+> ✅ Expected: `success: true`, `result.provider_used: "serper"` — Tavily failed silently and Serper was used automatically.
+
+---
+
+### Step 5 — Test max_results clamping
+
+```powershell
+curl -X POST "http://127.0.0.1:8000/api/v1/chat/tools/execute" -H "Content-Type: application/json" -d "{\"tool_name\": \"web_search\", \"inputs\": {\"query\": \"AI\", \"max_results\": 50}}"
+```
+
+> ✅ Expected: `result.total_returned` ≤ 10 regardless of the `max_results: 50` input.
+
+---
+
+### Step 6 — Run unit tests (no API key required)
+
+```powershell
+pytest tests/test_web_search.py -v
+```
+
+> ✅ Expected: All 18 unit tests pass. No network calls made.
+
+---
+
+### Step 7 — Run integration tests (requires live key)
+
+```powershell
+pytest tests/test_web_search.py -v -m integration
+```
+
+> ✅ Expected: `test_live_tavily_search` passes if `TAVILY_API_KEY` is set, skipped otherwise.
+> ✅ Expected: `test_live_serper_search` passes if `SERPER_API_KEY` is set, skipped otherwise.
+
+---
+
+### ⚠️ Notes
+
+- Tavily free tier: 1000 searches/month — use sparingly during testing.
+- Serper free tier: 2500 queries — good for development.
+- If both keys are missing the tool still registers, appears in `GET /chat/tools`, and returns a clear error on execute — no app crash.
+- `include_answer=True` is Tavily-only; passing it with Serper-only config has no effect (Serper ignores it).
+
+---
+
+### ✅ Task 5.2 Complete
+
+The web search tool is registered and operational. The Phase 6 agent can call `registry.execute("web_search", query="...")` to fetch live results with automatic provider fallback.
+
+---
+
+## Task 5.3 — Gmail & Calendar MCP Tools
+
+> What this verifies: The Gmail and Google Calendar tools are registered, OAuth2 credentials flow correctly, and the agent can answer natural language questions about email and calendar using real data.
+
+### Prerequisites
+- ARIA server running locally
+- A Google account with Gmail and Calendar enabled
+- Google Cloud Console project with OAuth2 credentials created (see steps below)
+
+---
+
+### Step 1 — Verify unconfigured state
+
+```powershell
+Invoke-RestMethod -Uri http://localhost:8000/api/v1/auth/status
+```
+
+> Expected: `google_configured: false`, `gmail_tool_ready: false`, `calendar_tool_ready: false`
+
+---
+
+### Step 2 — Google Cloud Console setup
+
+1. Go to https://console.cloud.google.com -> **APIs & Services** -> **Library**
+2. Search and enable **Gmail API**
+3. Search and enable **Google Calendar API**
+4. Go to **APIs & Services** -> **OAuth consent screen**
+   - App type: **External**
+   - Add your email as a **Test user**
+5. Go to **APIs & Services** -> **Credentials** -> **Create Credentials** -> **OAuth 2.0 Client IDs**
+   - Application type: **Web application**
+   - Authorized redirect URI: `http://localhost:8000/api/v1/auth/google/callback`
+   - Copy the **Client ID** and **Client Secret**
+
+---
+
+### Step 3 — Add credentials and restart
+
+Add to `.env`:
+
+```env
+GOOGLE_CLIENT_ID=<your-client-id>
+GOOGLE_CLIENT_SECRET=<your-client-secret>
+GOOGLE_REDIRECT_URI=http://localhost:8000/api/v1/auth/google/callback
+```
+
+Restart the server.
+
+---
+
+### Step 4 — Complete OAuth2 consent flow
+
+```powershell
+Invoke-RestMethod -Uri http://localhost:8000/api/v1/auth/google
+```
+
+Copy the `auth_url` from the response, open it in a browser, and complete the consent flow.
+
+---
+
+### Step 5 — Copy refresh token to .env
+
+The callback endpoint returns:
+
+```json
+{
+  "message": "Authorization successful",
+  "access_token": "...",
+  "refresh_token": "...",
+  "instruction": "Copy GOOGLE_REFRESH_TOKEN to your .env file to persist authorization"
+}
+```
+
+Add `GOOGLE_REFRESH_TOKEN=<value>` to `.env` and restart the server.
+
+---
+
+### Step 6 — Verify configured state
+
+```powershell
+Invoke-RestMethod -Uri http://localhost:8000/api/v1/auth/status
+```
+
+> Expected: `google_configured: true`, `gmail_tool_ready: true`, `calendar_tool_ready: true`
+
+---
+
+### Step 7 — Test Gmail search
+
+```powershell
+Invoke-RestMethod -Method POST -Uri http://localhost:8000/api/v1/chat/tools/execute `
+  -ContentType "application/json" `
+  -Body '{"tool_name": "gmail_search", "inputs": {"query": "is:unread", "max_results": 5}}'
+```
+
+> Expected: `success: true`, list of messages with `subject`, `sender`, `snippet` fields populated.
+
+---
+
+### Step 8 — Test Calendar fetch
+
+```powershell
+Invoke-RestMethod -Method POST -Uri http://localhost:8000/api/v1/chat/tools/execute `
+  -ContentType "application/json" `
+  -Body '{"tool_name": "google_calendar", "inputs": {"max_results": 5}}'
+```
+
+> Expected: `success: true`, list of events with `title`, `start`, `end`, `attendees` fields.
+
+---
+
+### Step 9 — Run unit tests
+
+```powershell
+pytest tests/test_gmail_tool.py tests/test_calendar_tool.py tests/test_google_auth.py -v
+```
+
+> Expected: All unit tests pass. Integration tests are skipped unless `GOOGLE_REFRESH_TOKEN` is set.
+
+---
+
+### Warnings
+
+> Warning: Google Cloud Console: must enable both **Gmail API** and **Google Calendar API** separately under "APIs & Services".
+
+> Warning: OAuth consent screen must be set to **External** and your email added as a **test user** while app is in testing mode.
+
+> Warning: Access tokens expire in 1 hour — GoogleTokenManager handles refresh automatically, but the first request after a long idle may be slightly slower.
+
+> Warning: Scopes are read-only (gmail.readonly, calendar.readonly) — ARIA cannot send emails or create events.
+
+---
+
+### Task 5.3 Complete
+
+Gmail and Google Calendar tools are registered and operational. The Phase 6 agent can call `registry.execute("gmail_search", query="is:unread")` or `registry.execute("google_calendar")` to answer natural language questions about email and schedule.
+
+---
+
+## Task 5.4 -- GitHub Tool & Custom Tool Template
+
+> What this verifies: The GitHub search tool is registered and returns structured results
+> unauthenticated and authenticated. The TOOL_TEMPLATE.py is usable as a 10-minute plug-in
+> guide for any future tool.
+
+### Prerequisites
+- ARIA server running locally
+- GitHub account (token optional for basic repo search)
+
+---
+
+### Step 1 -- List all tools (5 should appear)
+
+```powershell
+Invoke-RestMethod -Uri http://localhost:8000/api/v1/chat/tools
+```
+
+> Expected: Response includes `echo`, `web_search`, `gmail_search`, `google_calendar`, `github_search`.
+
+---
+
+### Step 2 -- Unauthenticated repo search (no token needed)
+
+```powershell
+Invoke-RestMethod -Method POST -Uri http://localhost:8000/api/v1/chat/tools/execute `
+  -ContentType "application/json" `
+  -Body '{"tool_name": "github_search", "inputs": {"query": "fastapi", "search_type": "repos", "max_results": 5}}'
+```
+
+> Expected: `success: true`, results list with `full_name`, `stars`, `language` fields.
+> Check server logs for: `GitHub requests are unauthenticated` warning.
+> metadata: `"authenticated": false`
+
+---
+
+### Step 3 -- Add GITHUB_TOKEN and verify authenticated
+
+Create a token at https://github.com/settings/tokens (classic, `public_repo` scope is sufficient).
+Add to `.env`:
+
+```env
+GITHUB_TOKEN=ghp_...
+```
+
+Restart server, repeat Step 2.
+
+> Expected: Same results, no unauthenticated warning in logs.
+> metadata: `"authenticated": true`
+
+---
+
+### Step 4 -- Issue search
+
+```powershell
+Invoke-RestMethod -Method POST -Uri http://localhost:8000/api/v1/chat/tools/execute `
+  -ContentType "application/json" `
+  -Body '{"tool_name": "github_search", "inputs": {"query": "bug repo:tiangolo/fastapi", "search_type": "issues", "state": "open", "max_results": 5}}'
+```
+
+> Expected: `success: true`, issues with `number`, `title`, `labels`, `author` populated.
+
+---
+
+### Step 5 -- PR search
+
+```powershell
+Invoke-RestMethod -Method POST -Uri http://localhost:8000/api/v1/chat/tools/execute `
+  -ContentType "application/json" `
+  -Body '{"tool_name": "github_search", "inputs": {"query": "fix repo:tiangolo/fastapi", "search_type": "prs", "state": "open", "max_results": 5}}'
+```
+
+> Expected: `success: true`, results with `is_pull_request: true`.
+
+---
+
+### Step 6 -- Rate limit simulation (invalid token)
+
+Temporarily set `GITHUB_TOKEN=invalid_token_xyz` in `.env`, restart, repeat Step 2.
+
+> Expected: `success: false`, error contains `rate limit` and `GITHUB_TOKEN`.
+
+Restore your real token afterward.
+
+---
+
+### Step 7 -- Run unit tests
+
+```powershell
+pytest tests/test_github_tool.py -v
+```
+
+> Expected: All 16 unit tests pass. Integration tests skipped unless `GITHUB_TOKEN` is set.
+
+---
+
+### Step 8 -- Run integration tests (requires GITHUB_TOKEN)
+
+```powershell
+pytest tests/test_github_tool.py -v -m integration
+```
+
+> Expected: Live API calls return real GitHub data.
+
+---
+
+### Warnings
+
+> Warning: Unauthenticated GitHub API is limited to 60 requests/hour. Add GITHUB_TOKEN immediately for development work.
+
+> Warning: Code search (`search_type: "code"`) always requires authentication and will return a clear error without a token.
+
+> Warning: GitHub search API has up to a 10-second indexing delay for newly created content. Do not test with brand new repos or issues.
+
+---
+
+### Task 5.4 Complete
+
+Phase 5 MCP Tool Layer is fully complete -- 5 tools registered (`echo`, `web_search`, `gmail_search`, `google_calendar`, `github_search`). Phase 6 orchestration begins next.
+
+---
+
+## Task 5.4A -- GitHub Tool Extended Validation & Template Readiness
+
+> What this verifies: The GitHub tool contract is stable (schema, clamping, error paths), registry/OpenAI exposure is correct, and the custom tool template/docs are ready for rapid future tool onboarding.
+
+### Prerequisites
+- Complete Task 5.4 steps first
+- Run commands from the ARIA project root (`aria/`)
+
+---
+
+### Step 1 -- Validate github_search schema contract
+
+```powershell
+$tools = Invoke-RestMethod -Uri http://localhost:8000/api/v1/chat/tools
+$gh = $tools | Where-Object { $_.name -eq "github_search" }
+$gh.parameters | Format-Table name, type, required
+```
+
+> Expected: `github_search` exists with exactly 5 parameters: `query`, `search_type`, `max_results`, `sort`, `state`.
+> Expected: `search_type` enum contains `repos`, `issues`, `prs`, `code`.
+
+---
+
+### Step 2 -- Validate max_results clamping (input > 30)
+
+```powershell
+$resp = Invoke-RestMethod -Method POST -Uri http://localhost:8000/api/v1/chat/tools/execute `
+  -ContentType "application/json" `
+  -Body '{"tool_name":"github_search","inputs":{"query":"fastapi","search_type":"repos","max_results":100}}'
+
+$resp.result.returned_count
+```
+
+> Expected: request succeeds and `returned_count` is never greater than `30`.
+
+---
+
+### Step 3 -- Validate code search credential guard
+
+Temporarily clear `GITHUB_TOKEN` and restart server:
+
+```powershell
+Invoke-RestMethod -Method POST -Uri http://localhost:8000/api/v1/chat/tools/execute `
+  -ContentType "application/json" `
+  -Body '{"tool_name":"github_search","inputs":{"query":"repo:tiangolo/fastapi FastAPI","search_type":"code","max_results":5}}'
+```
+
+> Expected: `success: false` with clear error instructing to set `GITHUB_TOKEN`.
+
+---
+
+### Step 4 -- Validate invalid query handling (422 path)
+
+```powershell
+Invoke-RestMethod -Method POST -Uri http://localhost:8000/api/v1/chat/tools/execute `
+  -ContentType "application/json" `
+  -Body '{"tool_name":"github_search","inputs":{"query":"repo:","search_type":"repos"}}'
+```
+
+> Expected: `success: false` and error indicates invalid GitHub query.
+
+---
+
+### Step 5 -- Validate registry wiring and OpenAI tool exposure
+
+```powershell
+python -c "from tools.registry import get_registry; r=get_registry(); print('registered=', r.is_registered('github_search')); print('in_openai_tools=', any(t.get('function',{}).get('name')=='github_search' for t in r.to_openai_tools()))"
+```
+
+> Expected output:
+> `registered= True`
+> `in_openai_tools= True`
+
+---
+
+### Step 6 -- Validate tool documentation assets exist
+
+```powershell
+Test-Path tools/TOOL_TEMPLATE.py
+Test-Path tools/TOOLS_REGISTRY.md
+```
+
+> Expected: both commands return `True`.
+
+---
+
+### Step 7 -- Run focused tests for registry + GitHub tool
+
+```powershell
+pytest tests/test_github_tool.py tests/test_tool_registry.py -v
+```
+
+```powershell
+pytest tests/test_github_tool.py -v -m integration
+```
+
+> Expected: unit tests pass. Integration tests pass with live credentials; otherwise they skip with explicit reason.
+
+---
+
+### Completion Checklist
+
+- `github_search` schema is listed with correct parameters and enums.
+- Repo/issue/PR search returns structured results.
+- `max_results` clamps at 30.
+- Code search fails gracefully when token is missing.
+- Invalid query fails gracefully without crashing API.
+- Registry confirms `github_search` is registered and exposed to `to_openai_tools()`.
+- Template and registry documentation files are present.
+
+---
+
+### Task 5.4A Complete
+
+GitHub tool behavior is verified across happy path, edge cases, and integration wiring. The custom tool template pipeline is ready for rapid addition of future MCP tools.
+
+---
+
+## Task 6.1 — Agent Core with Tool-Use Loop
+
+### Prerequisites
+- [ ] Server running: `uvicorn main:app --host 0.0.0.0 --port 8000 --reload`
+- [ ] Qdrant running: `docker-compose up -d`
+- [ ] At least one document ingested and processed
+- [ ] `OPENROUTER_API_KEY` set in `.env`
+- [ ] At least one MCP tool key set (`TAVILY_API_KEY` recommended)
+
+### Steps
+
+**Step 1 — Verify agent tools list**
+```powershell
+Invoke-RestMethod -Uri http://localhost:8000/api/v1/chat/agent/tools -Method GET | ConvertTo-Json -Depth 5
+```
+Expected output: JSON array of objects, each with `name` and `description` keys. Must include internal tools (`rag_search`, `graph_query`, `fusion_search`) plus any registered MCP tools (`echo`, `web_search`, `gmail_search`, `google_calendar`, `github_search`).
+
+**Step 2 — Run agent with a RAG-only question**
+```powershell
+$body = @{ query = "What are the main topics covered in the ingested documents?" } | ConvertTo-Json
+Invoke-RestMethod -Uri http://localhost:8000/api/v1/chat/agent -Method POST -Body $body -ContentType "application/json" | ConvertTo-Json -Depth 10
+```
+Expected output:
+```json
+{
+  "answer": "...(non-empty answer referencing documents)...",
+  "steps": [ { "iteration": 1, "tool_name": "rag_search", ... }, ... ],
+  "tool_calls_made": 1,
+  "iterations": 2,
+  "session_id": null
+}
+```
+Verify: `tool_calls_made >= 1`, at least one step has `tool_name: "rag_search"`, final step has `was_final: true`.
+
+**Step 3 — Run agent with a graph question**
+```powershell
+$body = @{ query = "What entities are in the knowledge graph?" } | ConvertTo-Json
+Invoke-RestMethod -Uri http://localhost:8000/api/v1/chat/agent -Method POST -Body $body -ContentType "application/json" | ConvertTo-Json -Depth 10
+```
+Expected: At least one step with `tool_name: "graph_query"`.
+
+**Step 4 — Run agent with a question requiring multiple tool calls**
+```powershell
+$body = @{ query = "Search the web for recent news about AI agents and compare with what is in my documents" } | ConvertTo-Json
+Invoke-RestMethod -Uri http://localhost:8000/api/v1/chat/agent -Method POST -Body $body -ContentType "application/json" | ConvertTo-Json -Depth 10
+```
+Expected: `tool_calls_made >= 2`, steps include both `web_search` and `rag_search` (or `fusion_search`).
+
+**Step 5 — Verify iteration steps in response**
+```powershell
+$body = @{ query = "Tell me about ARIA"; max_iterations = 3 } | ConvertTo-Json
+Invoke-RestMethod -Uri http://localhost:8000/api/v1/chat/agent -Method POST -Body $body -ContentType "application/json" | ConvertTo-Json -Depth 10
+```
+Verify: `iterations <= 3`, final step has `was_final: true`, `steps` array is non-empty with sequential `iteration` numbers.
+
+**Step 6 — Verify tools_override filtering**
+```powershell
+$body = @{ query = "hello world"; tools_override = @("echo") } | ConvertTo-Json
+Invoke-RestMethod -Uri http://localhost:8000/api/v1/chat/agent -Method POST -Body $body -ContentType "application/json" | ConvertTo-Json -Depth 10
+```
+Expected: The agent can only use the `echo` tool (if it decides to call any tool at all).
+
+**Step 7 — Run unit tests**
+```powershell
+python -m pytest tests/test_agent.py -v
+```
+Expected: All 23 tests pass.
+
+### Troubleshooting
+- If tool_calls loop infinitely → check `max_iterations` default is 10
+- If `reasoning_details` missing → model may not support reasoning, safe to ignore
+- If internal tool returns empty → ensure document is fully processed (status: completed)
+- If `422 Unprocessable Entity` → check that `query` is non-empty in the request body
+- If `500 Internal Server Error` → check server logs for LLM API key / connectivity issues
+
+### Task 6.1 Complete when:
+`POST /api/v1/chat/agent` returns `AgentResponse` with non-empty `steps[]`, correct answer, and `tool_calls_made > 0` for knowledge questions.
+
+### Swagger UI Test
+Navigate to: http://localhost:8000/docs#/Chat/agent_endpoint

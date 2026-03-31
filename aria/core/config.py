@@ -78,6 +78,21 @@ class Settings(BaseSettings):
     MAX_CONTEXT_CHARS: int = 6000
     RERANKER_TOP_N: int = 5
 
+    # Web search — both optional; tool returns graceful error if neither is set
+    TAVILY_API_KEY: str | None = None
+    SERPER_API_KEY: str | None = None
+
+    # GitHub
+    GITHUB_TOKEN: str | None = None       # Personal Access Token or fine-grained PAT
+    GITHUB_API_BASE: str = "https://api.github.com"
+
+    # Google OAuth2 — stored tokens (obtained via OAuth consent flow)
+    GOOGLE_CLIENT_ID: str | None = None
+    GOOGLE_CLIENT_SECRET: str | None = None
+    GOOGLE_REDIRECT_URI: str | None = None   # default: http://localhost:8000/auth/google/callback
+    GOOGLE_ACCESS_TOKEN: str | None = None   # short-lived, auto-refreshed
+    GOOGLE_REFRESH_TOKEN: str | None = None  # long-lived, used to obtain new access tokens
+
     model_config = SettingsConfigDict(
         env_file=".env",
         env_file_encoding="utf-8",
