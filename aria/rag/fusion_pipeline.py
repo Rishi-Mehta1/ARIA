@@ -5,7 +5,7 @@ from __future__ import annotations
 import asyncio
 import time
 
-from pydantic import BaseModel, Field, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from core.logger import get_logger
 from graph.nl_translator import get_nl_translator
@@ -31,6 +31,32 @@ Rules:
 
 
 class FusionRequest(BaseModel):
+    model_config = ConfigDict(
+        json_schema_extra={
+            "example": {
+                "query": "Summarize architectural risks using docs and graph",
+                "top_k": 10,
+                "top_n_rerank": 5,
+                "score_threshold": 0.0,
+                "filters": {
+                    "doc_ids": ["cb49ef2a-b6d5-463d-877b-5c2851f499a9"],
+                    "doc_types": ["txt"],
+                    "filename": "architecture-notes",
+                },
+                "use_hybrid": True,
+                "semantic_weight": 0.7,
+                "bm25_weight": 0.3,
+                "max_total_chars": 14000,
+                "rag_char_budget": 9000,
+                "graph_char_budget": 4000,
+                "graph_first": False,
+                "include_reasoning": False,
+                "include_sources": True,
+                "run_graph": True,
+            }
+        }
+    )
+
     query: str = Field(min_length=1)
     top_k: int = Field(default=10, ge=1, le=20)
     top_n_rerank: int = Field(default=5, ge=1, le=20)
@@ -63,6 +89,32 @@ class FusionRequest(BaseModel):
 
 
 class FusionResponse(BaseModel):
+    model_config = ConfigDict(
+        json_schema_extra={
+            "example": {
+                "query": "Summarize architectural risks using docs and graph",
+                "answer": "The highest risk is failover timing, with graph dependencies around shared services.",
+                "reasoning": None,
+                "sources": [],
+                "citation_map": {},
+                "fusion_strategy": "fused",
+                "graph_intent": "find_connection",
+                "graph_confidence": 0.9,
+                "resolved_entities": ["PostgreSQL", "Failover"],
+                "unresolved_entities": [],
+                "rag_retrieval_ms": 40,
+                "graph_retrieval_ms": 28,
+                "fusion_ms": 3,
+                "generate_ms": 18,
+                "total_ms": 90,
+                "rag_chunks_used": 3,
+                "graph_entities_used": 4,
+                "graph_relations_used": 3,
+                "llm_model": "openrouter/test-model",
+            }
+        }
+    )
+
     query: str
     answer: str
     reasoning: str | None

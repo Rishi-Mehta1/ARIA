@@ -1,11 +1,12 @@
 # ARIA - Testing Guide
 
-> Last updated: Task 1.4 - Config & Secrets Management
+> Last updated: Phase 6 - Orchestration Agent (6.1-6.4)
 > Platform: Windows (PowerShell) · Python 3.11 · Local uvicorn server
 
 ---
 
 ## Table of Contents
+- [Phase 6 - Orchestration Agent (Industry Runbook)](#phase-6-orchestration-agent-industry-runbook)
 - [Task 1.1 - Repo & Environment Setup](#task-11)
 - [Task 1.2 - FastAPI Skeleton](#task-12)
 - [Task 1.3 - Database & Storage Setup](#task-13)
@@ -2973,83 +2974,282 @@ GitHub tool behavior is verified across happy path, edge cases, and integration 
 
 ---
 
-## Task 6.1 — Agent Core with Tool-Use Loop
+## Phase 6 - Orchestration Agent (Industry Runbook)
 
-### Prerequisites
-- [ ] Server running: `uvicorn main:app --host 0.0.0.0 --port 8000 --reload`
-- [ ] Qdrant running: `docker-compose up -d`
-- [ ] At least one document ingested and processed
-- [ ] `OPENROUTER_API_KEY` set in `.env`
-- [ ] At least one MCP tool key set (`TAVILY_API_KEY` recommended)
+This runbook validates all Phase 6 goals in one place:
 
-### Steps
+- 6.1 Agent core with iterative tool-use loop
+- 6.2 Conversation memory and session management
+- 6.3 Streaming response with SSE (`tool_call`, `tool_result`, `delta`)
+- 6.4 Master `POST /api/v1/chat/` endpoint
 
-**Step 1 — Verify agent tools list**
+Use this section as the primary execution guide for QA, demos, and release sign-off.
+
+### Environment readiness (must pass before test execution)
+
+- API running: `uvicorn main:app --host 0.0.0.0 --port 8000 --reload`
+- Qdrant running: `docker compose up -d`
+- At least one ingested document processed to `completed` for RAG-focused tests
+- `OPENROUTER_API_KEY` configured
+- Optional but recommended for multi-tool tests: `TAVILY_API_KEY`
+
+Open Swagger:
+
 ```powershell
-Invoke-RestMethod -Uri http://localhost:8000/api/v1/chat/agent/tools -Method GET | ConvertTo-Json -Depth 5
+start http://127.0.0.1:8000/docs
 ```
-Expected output: JSON array of objects, each with `name` and `description` keys. Must include internal tools (`rag_search`, `graph_query`, `fusion_search`) plus any registered MCP tools (`echo`, `web_search`, `gmail_search`, `google_calendar`, `github_search`).
 
-**Step 2 — Run agent with a RAG-only question**
-```powershell
-$body = @{ query = "What are the main topics covered in the ingested documents?" } | ConvertTo-Json
-Invoke-RestMethod -Uri http://localhost:8000/api/v1/chat/agent -Method POST -Body $body -ContentType "application/json" | ConvertTo-Json -Depth 10
-```
-Expected output:
+---
+
+### 6.1 Validation - Agent loop (`POST /api/v1/chat/agent`)
+
+#### Step 1 - Verify available tools
+
+Swagger operation: `GET /api/v1/chat/agent/tools`
+
+Expected:
+- includes internal tools: `rag_search`, `graph_query`, `fusion_search`
+- includes registered MCP tools: `echo`, `web_search`, `gmail_search`, `google_calendar`, `github_search` (depending on setup)
+
+#### Step 2 - RAG-oriented question (ready payload)
+
+Swagger operation: `POST /api/v1/chat/agent`
+
 ```json
 {
-  "answer": "...(non-empty answer referencing documents)...",
-  "steps": [ { "iteration": 1, "tool_name": "rag_search", ... }, ... ],
-  "tool_calls_made": 1,
-  "iterations": 2,
-  "session_id": null
+	"query": "What are the main topics covered in the ingested documents?",
+	"session_id": null,
+	"max_iterations": 10,
+	"doc_filters": null,
+	"tools_override": null
 }
 ```
-Verify: `tool_calls_made >= 1`, at least one step has `tool_name: "rag_search"`, final step has `was_final: true`.
 
-**Step 3 — Run agent with a graph question**
-```powershell
-$body = @{ query = "What entities are in the knowledge graph?" } | ConvertTo-Json
-Invoke-RestMethod -Uri http://localhost:8000/api/v1/chat/agent -Method POST -Body $body -ContentType "application/json" | ConvertTo-Json -Depth 10
+Expected:
+- `answer` non-empty
+- `tool_calls_made >= 1`
+- `steps[]` contains `tool_name = rag_search`
+- final step has `was_final = true`
+
+#### Step 3 - Graph-oriented question (ready payload)
+
+```json
+{
+	"query": "What entities and relationships are present in the knowledge graph?",
+	"session_id": null,
+	"max_iterations": 10,
+	"doc_filters": null,
+	"tools_override": null
+}
 ```
-Expected: At least one step with `tool_name: "graph_query"`.
 
-**Step 4 — Run agent with a question requiring multiple tool calls**
-```powershell
-$body = @{ query = "Search the web for recent news about AI agents and compare with what is in my documents" } | ConvertTo-Json
-Invoke-RestMethod -Uri http://localhost:8000/api/v1/chat/agent -Method POST -Body $body -ContentType "application/json" | ConvertTo-Json -Depth 10
+Expected:
+- at least one step with `tool_name = graph_query`
+
+#### Step 4 - Multi-tool behavior (ready payload)
+
+```json
+{
+	"query": "Search recent AI agent news and compare it with my uploaded documents.",
+	"session_id": null,
+	"max_iterations": 10,
+	"doc_filters": null,
+	"tools_override": null
+}
 ```
-Expected: `tool_calls_made >= 2`, steps include both `web_search` and `rag_search` (or `fusion_search`).
 
-**Step 5 — Verify iteration steps in response**
-```powershell
-$body = @{ query = "Tell me about ARIA"; max_iterations = 3 } | ConvertTo-Json
-Invoke-RestMethod -Uri http://localhost:8000/api/v1/chat/agent -Method POST -Body $body -ContentType "application/json" | ConvertTo-Json -Depth 10
+Expected:
+- `tool_calls_made >= 2`
+- steps show multiple tool types (for example `web_search` + `rag_search`)
+
+#### Step 5 - tools_override behavior (ready payload)
+
+```json
+{
+	"query": "hello world",
+	"session_id": null,
+	"max_iterations": 5,
+	"doc_filters": null,
+	"tools_override": [
+		"echo"
+	]
+}
 ```
-Verify: `iterations <= 3`, final step has `was_final: true`, `steps` array is non-empty with sequential `iteration` numbers.
 
-**Step 6 — Verify tools_override filtering**
-```powershell
-$body = @{ query = "hello world"; tools_override = @("echo") } | ConvertTo-Json
-Invoke-RestMethod -Uri http://localhost:8000/api/v1/chat/agent -Method POST -Body $body -ContentType "application/json" | ConvertTo-Json -Depth 10
+Expected:
+- if any tool is called, it is only `echo`
+
+---
+
+### 6.2 Validation - Session memory + CRUD (`/api/v1/chat/sessions`)
+
+#### Step 1 - Create session (ready payload)
+
+Swagger operation: `POST /api/v1/chat/sessions`
+
+```json
+{}
 ```
-Expected: The agent can only use the `echo` tool (if it decides to call any tool at all).
 
-**Step 7 — Run unit tests**
-```powershell
-python -m pytest tests/test_agent.py -v
+Alternative explicit id:
+
+```json
+{
+	"session_id": "phase6-demo-session-001"
+}
 ```
-Expected: All 23 tests pass.
 
-### Troubleshooting
-- If tool_calls loop infinitely → check `max_iterations` default is 10
-- If `reasoning_details` missing → model may not support reasoning, safe to ignore
-- If internal tool returns empty → ensure document is fully processed (status: completed)
-- If `422 Unprocessable Entity` → check that `query` is non-empty in the request body
-- If `500 Internal Server Error` → check server logs for LLM API key / connectivity issues
+Expected:
+- response includes `session_id`, `created_at`, `updated_at`, `message_count`, `approx_tokens`, `messages`
 
-### Task 6.1 Complete when:
-`POST /api/v1/chat/agent` returns `AgentResponse` with non-empty `steps[]`, correct answer, and `tool_calls_made > 0` for knowledge questions.
+#### Step 2 - List sessions
 
-### Swagger UI Test
-Navigate to: http://localhost:8000/docs#/Chat/agent_endpoint
+Swagger operation: `GET /api/v1/chat/sessions`
+
+Expected:
+- created session appears in `sessions[]`
+
+#### Step 3 - Get session
+
+Swagger operation: `GET /api/v1/chat/sessions/{session_id}`
+
+Expected:
+- returns the exact session
+
+#### Step 4 - Delete session
+
+Swagger operation: `DELETE /api/v1/chat/sessions/{session_id}`
+
+Expected:
+- response is `{ "session_id": "...", "deleted": true }`
+- subsequent `GET` returns `404`
+
+---
+
+### 6.3 + 6.4 Validation - SSE streaming master endpoint (`POST /api/v1/chat/`)
+
+Swagger operation: `POST /api/v1/chat/`
+
+Ready payload (with filters):
+
+```json
+{
+	"message": "Compare what my documents say about RAG with graph relationships about the same entities.",
+	"session_id": "phase6-demo-session-002",
+	"doc_filters": {
+		"doc_ids": null,
+		"doc_types": [
+			"pdf",
+			"txt"
+		],
+		"filename": null
+	},
+	"max_iterations": 10,
+	"tools_override": null
+}
+```
+
+Minimal payload (auto session):
+
+```json
+{
+	"message": "Summarize my uploaded documents.",
+	"session_id": null,
+	"doc_filters": null,
+	"max_iterations": 10,
+	"tools_override": null
+}
+```
+
+Expected stream events:
+- `event: delta`
+- `event: tool_call`
+- `event: tool_result`
+- `event: final_answer`
+- `event: done`
+
+Important note:
+- Swagger can execute this endpoint, but event visibility is better in terminal clients for long streams.
+
+Optional terminal verification:
+
+```powershell
+curl -N -X POST "http://127.0.0.1:8000/api/v1/chat/" -H "Content-Type: application/json" -d "{\"message\":\"Summarize my uploaded documents.\",\"session_id\":\"phase6-terminal-001\",\"doc_filters\":null,\"max_iterations\":10,\"tools_override\":null}"
+```
+
+---
+
+### Conversation memory continuity check (6.2 + 6.4 combined)
+
+1. Create a session via `POST /api/v1/chat/sessions`.
+2. Send message A to `POST /api/v1/chat/` with that `session_id`.
+3. Send message B with same `session_id` that references message A.
+4. Fetch `GET /api/v1/chat/sessions/{session_id}`.
+
+Expected:
+- `message_count` increases by 2 per chat turn (user + assistant)
+- second answer reflects continuity from prior turn
+
+---
+
+### Failure-mode tests (industry gate)
+
+#### Empty message
+
+Swagger `POST /api/v1/chat/` payload:
+
+```json
+{
+	"message": "",
+	"session_id": null,
+	"doc_filters": null,
+	"max_iterations": 10,
+	"tools_override": null
+}
+```
+
+Expected: `422 Unprocessable Entity`
+
+#### Unknown session retrieval
+
+Swagger: `GET /api/v1/chat/sessions/non-existent-id`
+
+Expected: `404 Session not found`
+
+#### Unknown session delete
+
+Swagger: `DELETE /api/v1/chat/sessions/non-existent-id`
+
+Expected: `404 Session not found`
+
+---
+
+### Sign-off matrix
+
+| Requirement | Endpoint(s) | Pass criteria |
+|---|---|---|
+| 6.1 iterative tool-use loop | `GET /api/v1/chat/agent/tools`, `POST /api/v1/chat/agent` | Tool steps are present and final answer returns correctly |
+| 6.2 session memory + CRUD | `POST/GET/DELETE /api/v1/chat/sessions*` | Session lifecycle works and history is retrievable |
+| 6.3 SSE events | `POST /api/v1/chat/` | Stream contains `tool_call`, `tool_result`, `delta` events |
+| 6.4 master chat endpoint | `POST /api/v1/chat/` | Accepts `message`, `session_id`, optional `doc_filters`, returns streaming answer |
+
+---
+
+### Focused regression commands
+
+```powershell
+$env:VIRTUAL_ENV = "C:\Users\mehta\Desktop\ARIA\aria\.venv"
+python -m pytest tests/test_agent.py tests/test_health.py tests/test_config.py -v
+```
+
+Expected:
+- all tests pass
+
+---
+
+### Phase 6 complete when
+
+- `POST /api/v1/chat/agent` shows stable iterative tool orchestration
+- `POST /api/v1/chat/` streams SSE events and final answer successfully
+- session CRUD endpoints pass create/list/get/delete checks
+- conversation continuity is verified using the same `session_id`

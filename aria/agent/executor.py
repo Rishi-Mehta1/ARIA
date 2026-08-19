@@ -13,6 +13,7 @@ from typing import Any
 
 from pydantic import BaseModel
 
+from agent.models import ChatDocFilters
 from core.logger import get_logger
 from tools.base import ToolResult
 
@@ -43,12 +44,17 @@ def _serialize(obj: Any) -> str:
 class InternalToolExecutor:
     """Routes rag_search / graph_query / fusion_search calls to the correct pipeline."""
 
-    async def execute(self, tool_name: str, tool_input: dict) -> ToolResult:
+    async def execute(
+        self,
+        tool_name: str,
+        tool_input: dict,
+        doc_filters: ChatDocFilters | None = None,
+    ) -> ToolResult:
         """Dispatch to the appropriate internal pipeline and return a ToolResult."""
         start = time.perf_counter()
         try:
             if tool_name == "rag_search":
-                output = await self._run_rag_search(tool_input)
+                output = await self._run_rag_search(tool_input, doc_filters)
             elif tool_name == "graph_query":
                 output = await self._run_graph_query(tool_input)
             elif tool_name == "fusion_search":
@@ -92,7 +98,7 @@ class InternalToolExecutor:
     # RAG search
     # ------------------------------------------------------------------
 
-    async def _run_rag_search(self, tool_input: dict) -> str:
+    async def _run_rag_search(self, tool_input: dict, doc_filters: ChatDocFilters | None = None) -> str:
         """Run retrieve-and-rerank, then pack context into a readable string."""
         from rag.models import RAGRequest, SearchFilter
         from rag.searcher import get_searcher
@@ -101,7 +107,14 @@ class InternalToolExecutor:
         top_k = int(tool_input.get("top_k", 5))
         doc_id = tool_input.get("doc_id")
 
-        filters = SearchFilter(doc_ids=[doc_id]) if doc_id else SearchFilter()
+        if doc_id:
+            filters = SearchFilter(doc_ids=[doc_id])
+        else:
+            filters = SearchFilter(
+                doc_ids=(doc_filters.doc_ids if doc_filters else None),
+                doc_types=(doc_filters.doc_types if doc_filters else None),
+                filename=(doc_filters.filename if doc_filters else None),
+            )
         rag_request = RAGRequest(
             query=query,
             top_k=top_k,

@@ -9,7 +9,6 @@ from pathlib import Path
 from uuid import uuid4
 
 from fastapi import APIRouter, BackgroundTasks, Body, File, Form, HTTPException, Query, UploadFile
-from pydantic import ValidationError
 
 from core.logger import get_logger
 from graph.neo4j_store import get_neo4j_store
@@ -84,7 +83,10 @@ def _to_status_response(record: DocumentRecord) -> DocumentStatusResponse:
 
 
 @router.post("/upload", response_model=UploadResponse)
-async def upload_document(file: UploadFile = File(...), metadata: str | None = Form(default=None)) -> UploadResponse:
+async def upload_document(
+    file: UploadFile = File(..., description="Supported extensions: .pdf, .docx, .txt"),
+    metadata: str | None = Form(default=None, description="Optional JSON object encoded as a string"),
+) -> UploadResponse:
     await validate_uploaded_file(file)
 
     parsed_metadata: dict = {}
@@ -132,12 +134,21 @@ async def upload_document(file: UploadFile = File(...), metadata: str | None = F
 
 
 @router.post("/upload-url", response_model=UploadResponse)
-async def upload_url(request_payload: dict = Body(...)) -> UploadResponse:
-    try:
-        request = URLIngestRequest.model_validate(request_payload)
-    except ValidationError as exc:
-        raise HTTPException(status_code=400, detail=f"Invalid URL payload: {exc.errors()}") from exc
-
+async def upload_url(
+    request: URLIngestRequest = Body(
+        ...,
+        description="URL ingestion payload",
+        examples={
+            "website": {
+                "summary": "Ingest a public article URL",
+                "value": {
+                    "url": "https://example.com/migration-notes",
+                    "metadata": {"source": "web", "team": "platform"},
+                },
+            }
+        },
+    )
+) -> UploadResponse:
     validate_url(str(request.url))
 
     doc_id = str(uuid4())

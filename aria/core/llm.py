@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterator
 from typing import Any
 
 from langchain_huggingface import HuggingFaceEmbeddings
@@ -58,6 +59,60 @@ class LLMClient:
             ]
 
         return assistant_dict
+
+    def chat_stream(
+        self,
+        messages: list[dict[str, Any]],
+        reasoning_enabled: bool | None = None,
+        **kwargs: Any,
+    ) -> Iterator[dict[str, Any]]:
+        """Stream OpenRouter deltas as normalized chunks for token-level SSE output."""
+        effective_reasoning = self.reasoning_enabled if reasoning_enabled is None else reasoning_enabled
+
+        request_payload: dict[str, Any] = {
+            "model": self.model,
+            "messages": messages,
+            "stream": True,
+            **kwargs,
+        }
+        if effective_reasoning:
+            request_payload["extra_body"] = {"reasoning": {"enabled": True}}
+
+        stream = self.client.chat.completions.create(**request_payload)
+
+        for chunk in stream:
+            if not chunk.choices:
+                continue
+
+            choice = chunk.choices[0]
+            delta = choice.delta
+
+            parsed_calls: list[dict[str, Any]] = []
+            if getattr(delta, "tool_calls", None):
+                for tool_call in delta.tool_calls:
+                    fn = getattr(tool_call, "function", None)
+                    parsed_calls.append({
+                        "index": getattr(tool_call, "index", 0),
+                        "id": getattr(tool_call, "id", None),
+                        "type": getattr(tool_call, "type", "function"),
+                        "function": {
+                            "name": getattr(fn, "name", None) if fn else None,
+                            "arguments": getattr(fn, "arguments", None) if fn else None,
+                        },
+                    })
+
+            content = getattr(delta, "content", None)
+            if isinstance(content, list):
+                content = "".join(
+                    item.get("text", "") if isinstance(item, dict) else str(item)
+                    for item in content
+                )
+
+            yield {
+                "content": content or "",
+                "tool_calls": parsed_calls,
+                "finish_reason": getattr(choice, "finish_reason", None),
+            }
 
 
 def get_embeddings() -> HuggingFaceEmbeddings:

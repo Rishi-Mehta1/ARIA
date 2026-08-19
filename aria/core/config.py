@@ -42,9 +42,13 @@ class AppConfig(BaseModel):
     APP_ENV: str
     LOG_LEVEL: str
     VERSION: str
+    CORS_ALLOWED_ORIGINS: list[str]
     RERANKER_BACKEND: str
     MAX_CONTEXT_CHARS: int
     RERANKER_TOP_N: int
+    SESSION_MAX_MESSAGES: int
+    SESSION_MAX_TOKENS: int
+    SESSION_TTL_SECONDS: int
 
 
 class Settings(BaseSettings):
@@ -72,11 +76,17 @@ class Settings(BaseSettings):
     APP_ENV: str = "development"
     LOG_LEVEL: str = Field(default="INFO")
     VERSION: str = "0.1.0"
+    CORS_ALLOWED_ORIGINS: str = "http://localhost:3000,http://127.0.0.1:3000,http://localhost:5173,http://127.0.0.1:5173"
 
     RERANKER_BACKEND: str = "local"
     COHERE_API_KEY: str = ""
     MAX_CONTEXT_CHARS: int = 6000
     RERANKER_TOP_N: int = 5
+
+    # Chat session memory
+    SESSION_MAX_MESSAGES: int = 24
+    SESSION_MAX_TOKENS: int = 6000
+    SESSION_TTL_SECONDS: int = 86_400
 
     # Web search — both optional; tool returns graceful error if neither is set
     TAVILY_API_KEY: str | None = None
@@ -172,6 +182,27 @@ class Settings(BaseSettings):
             raise ValueError("RERANKER_TOP_N must be between 1 and 20")
         return value
 
+    @field_validator("SESSION_MAX_MESSAGES")
+    @classmethod
+    def validate_session_max_messages(cls, value: int) -> int:
+        if value < 1:
+            raise ValueError("SESSION_MAX_MESSAGES must be >= 1")
+        return value
+
+    @field_validator("SESSION_MAX_TOKENS")
+    @classmethod
+    def validate_session_max_tokens(cls, value: int) -> int:
+        if value < 256:
+            raise ValueError("SESSION_MAX_TOKENS must be >= 256")
+        return value
+
+    @field_validator("SESSION_TTL_SECONDS")
+    @classmethod
+    def validate_session_ttl_seconds(cls, value: int) -> int:
+        if value < 0:
+            raise ValueError("SESSION_TTL_SECONDS must be >= 0")
+        return value
+
     @computed_field
     @property
     def openrouter_base_url_with_model(self) -> str:
@@ -238,10 +269,20 @@ class Settings(BaseSettings):
             APP_ENV=self.APP_ENV,
             LOG_LEVEL=self.LOG_LEVEL,
             VERSION=self.VERSION,
+            CORS_ALLOWED_ORIGINS=self.cors_allowed_origins,
             RERANKER_BACKEND=self.RERANKER_BACKEND,
             MAX_CONTEXT_CHARS=self.MAX_CONTEXT_CHARS,
             RERANKER_TOP_N=self.RERANKER_TOP_N,
+            SESSION_MAX_MESSAGES=self.SESSION_MAX_MESSAGES,
+            SESSION_MAX_TOKENS=self.SESSION_MAX_TOKENS,
+            SESSION_TTL_SECONDS=self.SESSION_TTL_SECONDS,
         )
+
+    @computed_field
+    @property
+    def cors_allowed_origins(self) -> list[str]:
+        origins = [item.strip() for item in self.CORS_ALLOWED_ORIGINS.split(",") if item.strip()]
+        return origins or ["http://localhost:3000"]
 
     def validate_all_secrets(self) -> list[str]:
         """Validate required runtime secrets and return all failures at once."""

@@ -1,0 +1,410 @@
+{
+	"info": {
+		"name": "ARIA API - Phase 7",
+		"_postman_id": "f69583ab-9b1b-4f06-8df0-a4bb2ce2d29b",
+		"description": "Postman collection for ARIA backend verification (Phase 7).",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"variable": [
+		{
+			"key": "base_url",
+			"value": "http://127.0.0.1:8000"
+		},
+		{
+			"key": "doc_id",
+			"value": ""
+		},
+		{
+			"key": "session_id",
+			"value": ""
+		},
+		{
+			"key": "entity_name",
+			"value": "Rishi Mehta"
+		},
+		{
+			"key": "upload_file_path",
+			"value": "C:/Users/mehta/Desktop/ARIA/aria/storage/tmp/postman-e2e.txt"
+		}
+	],
+	"item": [
+		{
+			"name": "Health",
+			"item": [
+				{
+					"name": "Health Check",
+					"request": {
+						"method": "GET",
+						"url": {
+							"raw": "{{base_url}}/health",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"health"
+							]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "Ingestion",
+			"item": [
+				{
+					"name": "Upload File",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Upload succeeded', function () { pm.response.to.have.status(200); });",
+									"const body = pm.response.json();",
+									"if (body.doc_id) {",
+									"  pm.collectionVariables.set('doc_id', body.doc_id);",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "file",
+									"type": "file",
+									"src": "{{upload_file_path}}"
+								},
+								{
+									"key": "metadata",
+									"type": "text",
+									"alue": "{\"source\":\"postman\",\"flow\":\"phase7\"}"
+								}
+							]
+						},
+						"url": {
+							"raw": "{{base_url}}/api/v1/ingest/upload",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"ingest",
+								"upload"
+							]
+						}
+					}
+				},
+				{
+					"name": "Start Processing",
+					"request": {
+						"method": "POST",
+						"url": {
+							"raw": "{{base_url}}/api/v1/ingest/process/{{doc_id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"ingest",
+								"process",
+								"{{doc_id}}"
+							]
+						}
+					}
+				},
+				{
+					"name": "Get Status",
+					"request": {
+						"method": "GET",
+						"url": {
+							"raw": "{{base_url}}/api/v1/ingest/status/{{doc_id}}",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"ingest",
+								"status",
+								"{{doc_id}}"
+							]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "Query",
+			"item": [
+				{
+					"name": "RAG Query",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"query\": \"What does this uploaded document say about architecture risks?\",\n  \"include_sources\": true,\n  \"use_hybrid\": true,\n  \"filters\": {\n    \"doc_ids\": [\"{{doc_id}}\"],\n    \"doc_types\": null,\n    \"filename\": null\n  }\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/v1/query/rag",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"query",
+								"rag"
+							]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "Chat",
+			"item": [
+				{
+					"name": "Create Session",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test('Session created', function () { pm.response.to.have.status(200); });",
+									"const body = pm.response.json();",
+									"if (body.session_id) {",
+									"  pm.collectionVariables.set('session_id', body.session_id);",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/v1/chat/sessions",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"chat",
+								"sessions"
+							]
+						}
+					}
+				},
+				{
+					"name": "Agent Chat (Deterministic)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"query\": \"Summarize the uploaded document with evidence.\",\n  \"session_id\": \"{{session_id}}\",\n  \"max_iterations\": 10,\n  \"doc_filters\": {\n    \"doc_ids\": [\"{{doc_id}}\"],\n    \"doc_types\": null,\n    \"filename\": null\n  },\n  \"tools_override\": null\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/v1/chat/agent",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"chat",
+								"agent"
+							]
+						}
+					}
+				},
+				{
+					"name": "Streaming Chat (Manual SSE Validation)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "Accept",
+								"value": "text/event-stream"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"message\": \"Give me a short summary with tool traces.\",\n  \"session_id\": \"{{session_id}}\",\n  \"doc_filters\": {\n    \"doc_ids\": [\"{{doc_id}}\"],\n    \"doc_types\": null,\n    \"filename\": null\n  },\n  \"max_iterations\": 10,\n  \"tools_override\": null\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/v1/chat/",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"chat"
+							]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "Graph",
+			"item": [
+				{
+					"name": "Graph Explore",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"entity_name\": \"{{entity_name}}\",\n  \"hop_depth\": 1,\n  \"relation_types\": null,\n  \"entity_types\": null,\n  \"limit\": 100,\n  \"layout_hint\": \"force\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/v1/graph/explore",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"graph",
+								"explore"
+							]
+						}
+					}
+				},
+				{
+					"name": "Graph Overview",
+					"request": {
+						"method": "GET",
+						"url": {
+							"raw": "{{base_url}}/api/v1/graph/overview",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"graph",
+								"overview"
+							]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "Auth",
+			"item": [
+				{
+					"name": "Auth Status",
+					"request": {
+						"method": "GET",
+						"url": {
+							"raw": "{{base_url}}/api/v1/auth/status",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"auth",
+								"status"
+							]
+						}
+					}
+				}
+			]
+		},
+		{
+			"name": "Tools",
+			"item": [
+				{
+					"name": "List Tools",
+					"request": {
+						"method": "GET",
+						"url": {
+							"raw": "{{base_url}}/api/v1/chat/tools",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"chat",
+								"tools"
+							]
+						}
+					}
+				},
+				{
+					"name": "Execute Echo Tool",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"tool_name\": \"echo\",\n  \"inputs\": {\n    \"message\": \"phase-7\",\n    \"repeat\": 1\n  }\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/api/v1/chat/tools/execute",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"chat",
+								"tools",
+								"execute"
+							]
+						}
+					}
+				}
+			]
+		}
+	]
+}

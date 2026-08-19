@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from enum import Enum
 
-from pydantic import BaseModel, Field, HttpUrl
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class DocumentStatus(str, Enum):
@@ -23,6 +23,24 @@ class DocumentType(str, Enum):
 
 
 class DocumentRecord(BaseModel):
+    model_config = ConfigDict(
+        json_schema_extra={
+            "example": {
+                "doc_id": "cb49ef2a-b6d5-463d-877b-5c2851f499a9",
+                "filename": "architecture-notes.txt",
+                "doc_type": "txt",
+                "status": "completed",
+                "file_path": "storage/uploads/cb49ef2a-b6d5-463d-877b-5c2851f499a9/architecture-notes.txt",
+                "source_url": None,
+                "size_bytes": 4312,
+                "created_at": "2026-04-05T09:00:00Z",
+                "updated_at": "2026-04-05T09:02:00Z",
+                "error": None,
+                "metadata": {"source": "manual-upload"},
+            }
+        }
+    )
+
     doc_id: str
     filename: str
     doc_type: DocumentType
@@ -37,6 +55,18 @@ class DocumentRecord(BaseModel):
 
 
 class UploadResponse(BaseModel):
+    model_config = ConfigDict(
+        json_schema_extra={
+            "example": {
+                "doc_id": "cb49ef2a-b6d5-463d-877b-5c2851f499a9",
+                "filename": "architecture-notes.txt",
+                "doc_type": "txt",
+                "status": "pending",
+                "message": "File uploaded and registered successfully",
+            }
+        }
+    )
+
     doc_id: str
     filename: str
     doc_type: DocumentType
@@ -45,11 +75,43 @@ class UploadResponse(BaseModel):
 
 
 class URLIngestRequest(BaseModel):
-    url: HttpUrl
+    model_config = ConfigDict(
+        json_schema_extra={
+            "example": {
+                "url": "https://example.com/migration-notes",
+                "metadata": {"source": "web", "team": "platform"},
+            }
+        }
+    )
+
+    url: str = Field(min_length=1)
     metadata: dict = Field(default_factory=dict)
 
 
 class DocumentStatusResponse(BaseModel):
+    model_config = ConfigDict(
+        json_schema_extra={
+            "example": {
+                "doc_id": "cb49ef2a-b6d5-463d-877b-5c2851f499a9",
+                "filename": "architecture-notes.txt",
+                "doc_type": "txt",
+                "status": "completed",
+                "source_url": None,
+                "size_bytes": 4312,
+                "created_at": "2026-04-05T09:00:00Z",
+                "updated_at": "2026-04-05T09:02:00Z",
+                "error": None,
+                "total_chunks": 18,
+                "total_vectors": 18,
+                "entities_upserted": 12,
+                "relations_upserted": 8,
+                "pipeline_ms": 2410,
+                "age_seconds": 120,
+                "is_queryable": True,
+            }
+        }
+    )
+
     doc_id: str
     filename: str
     doc_type: DocumentType
@@ -69,6 +131,37 @@ class DocumentStatusResponse(BaseModel):
 
 
 class DocumentListResponse(BaseModel):
+    model_config = ConfigDict(
+        json_schema_extra={
+            "example": {
+                "documents": [
+                    {
+                        "doc_id": "cb49ef2a-b6d5-463d-877b-5c2851f499a9",
+                        "filename": "architecture-notes.txt",
+                        "doc_type": "txt",
+                        "status": "completed",
+                        "source_url": None,
+                        "size_bytes": 4312,
+                        "created_at": "2026-04-05T09:00:00Z",
+                        "updated_at": "2026-04-05T09:02:00Z",
+                        "error": None,
+                        "total_chunks": 18,
+                        "total_vectors": 18,
+                        "entities_upserted": 12,
+                        "relations_upserted": 8,
+                        "pipeline_ms": 2410,
+                        "age_seconds": 120,
+                        "is_queryable": True,
+                    }
+                ],
+                "total": 1,
+                "page": 1,
+                "page_size": 10,
+                "total_pages": 1,
+            }
+        }
+    )
+
     documents: list[DocumentStatusResponse]
     total: int
     page: int
@@ -77,6 +170,21 @@ class DocumentListResponse(BaseModel):
 
 
 class IngestionSummary(BaseModel):
+    model_config = ConfigDict(
+        json_schema_extra={
+            "example": {
+                "total_documents": 14,
+                "by_status": {"pending": 1, "processing": 0, "completed": 12, "failed": 1},
+                "by_type": {"pdf": 4, "docx": 2, "txt": 7, "url": 1},
+                "total_chunks": 520,
+                "total_vectors": 520,
+                "total_entities": 186,
+                "total_relations": 132,
+                "storage_bytes": 1284354,
+            }
+        }
+    )
+
     total_documents: int
     by_status: dict[str, int]
     by_type: dict[str, int]

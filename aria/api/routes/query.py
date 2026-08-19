@@ -7,7 +7,7 @@ import time
 
 from fastapi import APIRouter, HTTPException, Query
 from openai import APIConnectionError, APIStatusError, RateLimitError
-from pydantic import BaseModel, Field, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from core.config import get_settings
 from graph.nl_translator import get_nl_translator
@@ -39,6 +39,28 @@ router = APIRouter(prefix="/query", tags=["Query"])
 
 
 class RAGEndpointRequest(BaseModel):
+    model_config = ConfigDict(
+        json_schema_extra={
+            "example": {
+                "query": "What does the architecture doc say about PostgreSQL failover?",
+                "top_k": 10,
+                "top_n_rerank": 5,
+                "score_threshold": 0.0,
+                "filters": {
+                    "doc_ids": ["cb49ef2a-b6d5-463d-877b-5c2851f499a9"],
+                    "doc_types": ["txt"],
+                    "filename": "architecture-notes",
+                },
+                "use_hybrid": True,
+                "semantic_weight": 0.7,
+                "bm25_weight": 0.3,
+                "max_context_chars": 12000,
+                "include_reasoning": False,
+                "include_sources": True,
+            }
+        }
+    )
+
     query: str = Field(min_length=1)
     top_k: int = Field(default=10, ge=1, le=20)
     top_n_rerank: int = Field(default=5, ge=1, le=20)
@@ -67,6 +89,19 @@ class RAGEndpointRequest(BaseModel):
 
 
 class GraphQueryRequest(BaseModel):
+    model_config = ConfigDict(
+        json_schema_extra={
+            "example": {
+                "query": "How is Rishi Mehta connected to Gujarat?",
+                "max_hops": 2,
+                "limit": 50,
+                "return_viz": True,
+                "answer_query": True,
+                "include_reasoning": False,
+            }
+        }
+    )
+
     query: str = Field(min_length=1)
     max_hops: int = Field(default=2, ge=1, le=3)
     limit: int = Field(default=50, ge=1, le=200)
@@ -76,6 +111,41 @@ class GraphQueryRequest(BaseModel):
 
 
 class GraphQueryResponse(BaseModel):
+    model_config = ConfigDict(
+        json_schema_extra={
+            "example": {
+                "query": "How is Rishi Mehta connected to Gujarat?",
+                "nl_result": {
+                    "original_query": "How is Rishi Mehta connected to Gujarat?",
+                    "intent": "find_connection",
+                    "confidence": 0.92,
+                    "reasoning": "Both entities appear in relationship traversal requests.",
+                    "resolved_entities": ["Rishi Mehta", "Gujarat"],
+                    "unresolved": [],
+                    "cypher_used": "MATCH path = ... RETURN path",
+                    "result": {"items": []},
+                    "translation_ms": 14,
+                    "execution_ms": 20,
+                    "total_ms": 34,
+                },
+                "viz_graph": {
+                    "nodes": [],
+                    "edges": [],
+                    "total_nodes": 0,
+                    "total_edges": 0,
+                    "center_node": "Rishi Mehta",
+                    "hop_depth": 2,
+                    "layout_hint": "force",
+                },
+                "answer": "Rishi Mehta is linked to Gujarat through a BORN_IN relation.",
+                "reasoning": None,
+                "translation_ms": 34,
+                "generation_ms": 18,
+                "total_ms": 56,
+            }
+        }
+    )
+
     query: str
     nl_result: NLGraphResponse
     viz_graph: VizGraph | None

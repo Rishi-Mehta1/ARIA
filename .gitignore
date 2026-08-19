@@ -4,4 +4,6 @@
 # Python cache at repo root
 .pytest_cache/
 
+storage/
+
 
