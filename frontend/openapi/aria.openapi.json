@@ -1,0 +1,5405 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "ARIA API",
+    "description": "Agentic Research & Intelligence Assistant",
+    "version": "0.1.0"
+  },
+  "paths": {
+    "/health": {
+      "get": {
+        "tags": [
+          "system"
+        ],
+        "summary": "Health",
+        "operationId": "health_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Health Health Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ingest/upload": {
+      "post": {
+        "tags": [
+          "Ingestion"
+        ],
+        "summary": "Upload Document",
+        "operationId": "upload_document_api_v1_ingest_upload_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_upload_document_api_v1_ingest_upload_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UploadResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ingest/upload-url": {
+      "post": {
+        "tags": [
+          "Ingestion"
+        ],
+        "summary": "Upload Url",
+        "operationId": "upload_url_api_v1_ingest_upload_url_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/URLIngestRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UploadResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ingest/process/{doc_id}": {
+      "post": {
+        "tags": [
+          "Ingestion"
+        ],
+        "summary": "Process Document",
+        "operationId": "process_document_api_v1_ingest_process__doc_id__post",
+        "parameters": [
+          {
+            "name": "doc_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Doc Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PipelineResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ingest/status/{doc_id}": {
+      "get": {
+        "tags": [
+          "Ingestion"
+        ],
+        "summary": "Get Ingestion Status",
+        "operationId": "get_ingestion_status_api_v1_ingest_status__doc_id__get",
+        "parameters": [
+          {
+            "name": "doc_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Doc Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentStatusResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ingest/": {
+      "get": {
+        "tags": [
+          "Ingestion"
+        ],
+        "summary": "List Documents",
+        "operationId": "list_documents_api_v1_ingest__get",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 10,
+              "title": "Page Size"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/DocumentStatus"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "name": "doc_type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/DocumentType"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Doc Type"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentListResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ingest/summary": {
+      "get": {
+        "tags": [
+          "Ingestion"
+        ],
+        "summary": "Get Ingestion Summary",
+        "operationId": "get_ingestion_summary_api_v1_ingest_summary_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IngestionSummary"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ingest/{doc_id}": {
+      "delete": {
+        "tags": [
+          "Ingestion"
+        ],
+        "summary": "Delete Document",
+        "operationId": "delete_document_api_v1_ingest__doc_id__delete",
+        "parameters": [
+          {
+            "name": "doc_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Doc Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response Delete Document Api V1 Ingest  Doc Id  Delete"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/query/semantic": {
+      "post": {
+        "tags": [
+          "Query"
+        ],
+        "summary": "Semantic Search",
+        "operationId": "semantic_search_api_v1_query_semantic_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SemanticSearchRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SemanticSearchResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/query/semantic/{doc_id}": {
+      "post": {
+        "tags": [
+          "Query"
+        ],
+        "summary": "Semantic Search By Doc",
+        "operationId": "semantic_search_by_doc_api_v1_query_semantic__doc_id__post",
+        "parameters": [
+          {
+            "name": "doc_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Doc Id"
+            }
+          },
+          {
+            "name": "query",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "Query text",
+              "title": "Query"
+            },
+            "description": "Query text"
+          },
+          {
+            "name": "top_k",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 5,
+              "title": "Top K"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SemanticSearchResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/query/hybrid": {
+      "post": {
+        "tags": [
+          "Query"
+        ],
+        "summary": "Hybrid Search",
+        "operationId": "hybrid_search_api_v1_query_hybrid_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HybridSearchRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HybridSearchResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/query/rerank": {
+      "post": {
+        "tags": [
+          "Query"
+        ],
+        "summary": "Rerank Search",
+        "operationId": "rerank_search_api_v1_query_rerank_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RerankRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RerankResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/query/rag": {
+      "post": {
+        "tags": [
+          "Query"
+        ],
+        "summary": "Rag Search",
+        "operationId": "rag_search_api_v1_query_rag_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RAGEndpointRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RAGResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/query/fusion": {
+      "post": {
+        "tags": [
+          "Query"
+        ],
+        "summary": "Fusion Search",
+        "operationId": "fusion_search_api_v1_query_fusion_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FusionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FusionResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/query/graph": {
+      "post": {
+        "tags": [
+          "Query"
+        ],
+        "summary": "Graph Query",
+        "operationId": "graph_query_api_v1_query_graph_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GraphQueryRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GraphQueryResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/query/": {
+      "get": {
+        "tags": [
+          "Query"
+        ],
+        "summary": "Query Root",
+        "operationId": "query_root_api_v1_query__get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Query Root Api V1 Query  Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/chat/": {
+      "get": {
+        "tags": [
+          "Chat"
+        ],
+        "summary": "Chat Root",
+        "operationId": "chat_root_api_v1_chat__get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "type": "object",
+                  "title": "Response Chat Root Api V1 Chat  Get"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Chat"
+        ],
+        "summary": "Chat Stream",
+        "description": "Master streaming chat endpoint with tool events and token deltas over SSE.",
+        "operationId": "chat_stream_api_v1_chat__post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChatRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/chat/sessions": {
+      "post": {
+        "tags": [
+          "Chat"
+        ],
+        "summary": "Create Session",
+        "description": "Create a chat session for multi-turn conversation memory.",
+        "operationId": "create_session_api_v1_chat_sessions_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/SessionCreateRequest"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Request"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Chat"
+        ],
+        "summary": "List Sessions",
+        "description": "List active chat sessions ordered by most recently updated.",
+        "operationId": "list_sessions_api_v1_chat_sessions_get",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionListResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/chat/sessions/{session_id}": {
+      "get": {
+        "tags": [
+          "Chat"
+        ],
+        "summary": "Get Session",
+        "description": "Fetch one session with full message history.",
+        "operationId": "get_session_api_v1_chat_sessions__session_id__get",
+        "parameters": [
+          {
+            "name": "session_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Session Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Chat"
+        ],
+        "summary": "Delete Session",
+        "description": "Delete one chat session and all associated history.",
+        "operationId": "delete_session_api_v1_chat_sessions__session_id__delete",
+        "parameters": [
+          {
+            "name": "session_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Session Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionDeleteResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/chat/tools": {
+      "get": {
+        "tags": [
+          "Chat"
+        ],
+        "summary": "List Tools",
+        "description": "Return schemas for all registered tools. Used for agent inspection and debugging.",
+        "operationId": "list_tools_api_v1_chat_tools_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ToolSchema"
+                  },
+                  "type": "array",
+                  "title": "Response List Tools Api V1 Chat Tools Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/chat/tools/execute": {
+      "post": {
+        "tags": [
+          "Chat"
+        ],
+        "summary": "Execute Tool",
+        "description": "Manually execute any registered tool by name.\nLets you test any tool via Swagger before wiring the Phase 6 agent.\nReturns a ToolResult regardless of success \u2014 never raises HTTP 500 on tool failure.",
+        "operationId": "execute_tool_api_v1_chat_tools_execute_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ToolExecuteRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ToolResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/chat/agent/tools": {
+      "get": {
+        "tags": [
+          "Chat"
+        ],
+        "summary": "Agent Tools",
+        "description": "List all tools the agent can use \u2014 internal (RAG/graph/fusion) + MCP registry tools.",
+        "operationId": "agent_tools_api_v1_chat_agent_tools_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "additionalProperties": true,
+                    "type": "object"
+                  },
+                  "type": "array",
+                  "title": "Response Agent Tools Api V1 Chat Agent Tools Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/chat/agent": {
+      "post": {
+        "tags": [
+          "Chat"
+        ],
+        "summary": "Agent Endpoint",
+        "description": "Run the ARIA agent: tool-use loop that orchestrates RAG, graph, and MCP tools.",
+        "operationId": "agent_endpoint_api_v1_chat_agent_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/graph/": {
+      "get": {
+        "tags": [
+          "Graph"
+        ],
+        "summary": "Graph Root",
+        "operationId": "graph_root_api_v1_graph__get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Graph Root Api V1 Graph  Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/graph/entity/{name}": {
+      "get": {
+        "tags": [
+          "Graph"
+        ],
+        "summary": "Graph Entity Lookup",
+        "operationId": "graph_entity_lookup_api_v1_graph_entity__name__get",
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Name"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EntityLookupResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/graph/search": {
+      "post": {
+        "tags": [
+          "Graph"
+        ],
+        "summary": "Graph Search",
+        "operationId": "graph_search_api_v1_graph_search_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GraphSearchRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GraphSearchResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/graph/connection": {
+      "get": {
+        "tags": [
+          "Graph"
+        ],
+        "summary": "Graph Connection",
+        "operationId": "graph_connection_api_v1_graph_connection_get",
+        "parameters": [
+          {
+            "name": "source",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "title": "Source"
+            }
+          },
+          {
+            "name": "target",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "title": "Target"
+            }
+          },
+          {
+            "name": "max_hops",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 5,
+              "minimum": 1,
+              "default": 3,
+              "title": "Max Hops"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GraphPath"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/graph/entities": {
+      "get": {
+        "tags": [
+          "Graph"
+        ],
+        "summary": "Graph Entities",
+        "operationId": "graph_entities_api_v1_graph_entities_get",
+        "parameters": [
+          {
+            "name": "entity_type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Entity Type"
+            }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Search"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 20,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/EntityNode"
+                  },
+                  "title": "Response Graph Entities Api V1 Graph Entities Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/graph/stats": {
+      "get": {
+        "tags": [
+          "Graph"
+        ],
+        "summary": "Graph Stats",
+        "operationId": "graph_stats_api_v1_graph_stats_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "integer"
+                  },
+                  "type": "object",
+                  "title": "Response Graph Stats Api V1 Graph Stats Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/graph/nl-query": {
+      "post": {
+        "tags": [
+          "Graph"
+        ],
+        "summary": "Graph Nl Query",
+        "operationId": "graph_nl_query_api_v1_graph_nl_query_post",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NLGraphRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NLGraphResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Graph"
+        ],
+        "summary": "Graph Nl Query Get",
+        "operationId": "graph_nl_query_get_api_v1_graph_nl_query_get",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "title": "Q"
+            }
+          },
+          {
+            "name": "max_hops",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 3,
+              "minimum": 1,
+              "default": 2,
+              "title": "Max Hops"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NLGraphResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/graph/explore": {
+      "post": {
+        "tags": [
+          "Graph"
+        ],
+        "summary": "Graph Explore",
+        "operationId": "graph_explore_api_v1_graph_explore_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExploreRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExploreResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/graph/explore/{entity_name}": {
+      "get": {
+        "tags": [
+          "Graph"
+        ],
+        "summary": "Graph Explore Get",
+        "operationId": "graph_explore_get_api_v1_graph_explore__entity_name__get",
+        "parameters": [
+          {
+            "name": "entity_name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Entity Name"
+            }
+          },
+          {
+            "name": "hop_depth",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 3,
+              "minimum": 1,
+              "default": 1,
+              "title": "Hop Depth"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 100,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExploreResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/graph/overview": {
+      "get": {
+        "tags": [
+          "Graph"
+        ],
+        "summary": "Graph Overview",
+        "operationId": "graph_overview_api_v1_graph_overview_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GraphOverview"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/graph/path-viz": {
+      "get": {
+        "tags": [
+          "Graph"
+        ],
+        "summary": "Graph Path Viz",
+        "operationId": "graph_path_viz_api_v1_graph_path_viz_get",
+        "parameters": [
+          {
+            "name": "source",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "title": "Source"
+            }
+          },
+          {
+            "name": "target",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "title": "Target"
+            }
+          },
+          {
+            "name": "max_hops",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 5,
+              "minimum": 1,
+              "default": 3,
+              "title": "Max Hops"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VizGraph"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/google": {
+      "get": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Google Auth Entry",
+        "description": "Entry point for OAuth2 consent flow.\nBuilds consent URL with Gmail and Calendar read-only scopes.\nReturns {\"auth_url\": \"...\"} as JSON, or redirects if ?redirect=true.",
+        "operationId": "google_auth_entry_api_v1_auth_google_get",
+        "parameters": [
+          {
+            "name": "redirect",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Redirect"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GoogleAuthEntryResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/google/callback": {
+      "get": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Google Auth Callback",
+        "description": "OAuth2 callback \u2014 exchanges authorization code for tokens.\nReturns tokens so developer can paste GOOGLE_REFRESH_TOKEN into .env.\nIn production this would persist tokens to a database.",
+        "operationId": "google_auth_callback_api_v1_auth_google_callback_get",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Code"
+            }
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "State"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GoogleAuthCallbackResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/status": {
+      "get": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Auth Status",
+        "description": "Returns current Google auth configuration state and tool readiness.",
+        "operationId": "auth_status_api_v1_auth_status_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthStatusResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "AgentRequest": {
+        "properties": {
+          "query": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Query",
+            "description": "The user's natural-language question"
+          },
+          "session_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Session Id",
+            "description": "Reserved for Phase 6.2 memory"
+          },
+          "max_iterations": {
+            "type": "integer",
+            "maximum": 30.0,
+            "minimum": 1.0,
+            "title": "Max Iterations",
+            "description": "Hard cap on tool-use loop iterations",
+            "default": 10
+          },
+          "doc_filters": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ChatDocFilters"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Optional document filters applied to internal RAG retrieval"
+          },
+          "tools_override": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tools Override",
+            "description": "If set, restrict the agent to only these tool names"
+          }
+        },
+        "type": "object",
+        "required": [
+          "query"
+        ],
+        "title": "AgentRequest",
+        "description": "Inbound request to the agent endpoint.",
+        "example": {
+          "doc_filters": {
+            "doc_ids": [
+              "doc-123"
+            ],
+            "doc_types": [
+              "txt"
+            ],
+            "filename": "architecture-notes"
+          },
+          "max_iterations": 8,
+          "query": "Summarize what the architecture document says about PostgreSQL failover.",
+          "session_id": "session-123",
+          "tools_override": [
+            "rag_search",
+            "graph_query"
+          ]
+        }
+      },
+      "AgentResponse": {
+        "properties": {
+          "answer": {
+            "type": "string",
+            "title": "Answer"
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/AgentStep"
+            },
+            "type": "array",
+            "title": "Steps"
+          },
+          "tool_calls_made": {
+            "type": "integer",
+            "title": "Tool Calls Made",
+            "default": 0
+          },
+          "iterations": {
+            "type": "integer",
+            "title": "Iterations",
+            "default": 0
+          },
+          "session_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Session Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "answer"
+        ],
+        "title": "AgentResponse",
+        "description": "Outbound response from the agent endpoint.",
+        "example": {
+          "answer": "The migration risk is highest around failover sequencing.",
+          "iterations": 2,
+          "session_id": "session-123",
+          "steps": [
+            {
+              "iteration": 1,
+              "thought": "Need document evidence.",
+              "tool_input": {
+                "query": "failover sequencing risk"
+              },
+              "tool_name": "rag_search",
+              "tool_result": "Two chunks mention cutover windows.",
+              "was_final": false
+            }
+          ],
+          "tool_calls_made": 1
+        }
+      },
+      "AgentStep": {
+        "properties": {
+          "iteration": {
+            "type": "integer",
+            "title": "Iteration"
+          },
+          "thought": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Thought"
+          },
+          "tool_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tool Name"
+          },
+          "tool_input": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tool Input"
+          },
+          "tool_result": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tool Result"
+          },
+          "was_final": {
+            "type": "boolean",
+            "title": "Was Final",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "iteration"
+        ],
+        "title": "AgentStep",
+        "description": "One iteration of the agent loop.",
+        "example": {
+          "iteration": 2,
+          "thought": "I should verify with graph context.",
+          "tool_input": {
+            "query": "How is service A connected to database B?"
+          },
+          "tool_name": "graph_query",
+          "tool_result": "Found direct dependency path.",
+          "was_final": false
+        }
+      },
+      "AuthStatusResponse": {
+        "properties": {
+          "google_configured": {
+            "type": "boolean",
+            "title": "Google Configured"
+          },
+          "has_access_token": {
+            "type": "boolean",
+            "title": "Has Access Token"
+          },
+          "has_refresh_token": {
+            "type": "boolean",
+            "title": "Has Refresh Token"
+          },
+          "gmail_tool_ready": {
+            "type": "boolean",
+            "title": "Gmail Tool Ready"
+          },
+          "calendar_tool_ready": {
+            "type": "boolean",
+            "title": "Calendar Tool Ready"
+          }
+        },
+        "type": "object",
+        "required": [
+          "google_configured",
+          "has_access_token",
+          "has_refresh_token",
+          "gmail_tool_ready",
+          "calendar_tool_ready"
+        ],
+        "title": "AuthStatusResponse",
+        "example": {
+          "calendar_tool_ready": true,
+          "gmail_tool_ready": true,
+          "google_configured": true,
+          "has_access_token": true,
+          "has_refresh_token": true
+        }
+      },
+      "Body_upload_document_api_v1_ingest_upload_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "File",
+            "description": "Supported extensions: .pdf, .docx, .txt"
+          },
+          "metadata": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Metadata",
+            "description": "Optional JSON object encoded as a string"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_upload_document_api_v1_ingest_upload_post"
+      },
+      "ChatDocFilters": {
+        "properties": {
+          "doc_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Doc Ids"
+          },
+          "doc_types": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Doc Types"
+          },
+          "filename": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Filename"
+          }
+        },
+        "type": "object",
+        "title": "ChatDocFilters",
+        "description": "Optional doc-scoping filters for chat agent calls.",
+        "example": {
+          "doc_ids": [
+            "doc-123"
+          ],
+          "doc_types": [
+            "pdf"
+          ],
+          "filename": "migration-plan"
+        }
+      },
+      "ChatRequest": {
+        "properties": {
+          "message": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Message",
+            "description": "The user's natural-language message"
+          },
+          "session_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Session Id",
+            "description": "Conversation session identifier"
+          },
+          "doc_filters": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ChatDocFilters"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Optional document filters applied to internal RAG retrieval"
+          },
+          "max_iterations": {
+            "type": "integer",
+            "maximum": 30.0,
+            "minimum": 1.0,
+            "title": "Max Iterations",
+            "description": "Hard cap on tool-use loop iterations",
+            "default": 10
+          },
+          "tools_override": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tools Override",
+            "description": "If set, restrict the agent to only these tool names"
+          }
+        },
+        "type": "object",
+        "required": [
+          "message"
+        ],
+        "title": "ChatRequest",
+        "description": "Master chat request contract for POST /chat.",
+        "example": {
+          "doc_filters": {
+            "doc_ids": [
+              "doc-123"
+            ],
+            "doc_types": [
+              "pdf"
+            ],
+            "filename": "migration-plan"
+          },
+          "max_iterations": 10,
+          "message": "What are the key risks in this migration plan?",
+          "session_id": "session-123",
+          "tools_override": [
+            "rag_search",
+            "fusion_search"
+          ]
+        }
+      },
+      "ChunkResult": {
+        "properties": {
+          "chunk_id": {
+            "type": "string",
+            "title": "Chunk Id"
+          },
+          "doc_id": {
+            "type": "string",
+            "title": "Doc Id"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "score": {
+            "type": "number",
+            "title": "Score"
+          },
+          "chunk_index": {
+            "type": "integer",
+            "title": "Chunk Index"
+          },
+          "char_start": {
+            "type": "integer",
+            "title": "Char Start"
+          },
+          "char_end": {
+            "type": "integer",
+            "title": "Char End"
+          },
+          "filename": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Filename"
+          },
+          "doc_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Doc Type"
+          },
+          "source_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Url"
+          },
+          "page_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page Count"
+          },
+          "metadata": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Metadata"
+          }
+        },
+        "type": "object",
+        "required": [
+          "chunk_id",
+          "doc_id",
+          "text",
+          "score",
+          "chunk_index",
+          "char_start",
+          "char_end",
+          "filename",
+          "doc_type",
+          "source_url",
+          "page_count"
+        ],
+        "title": "ChunkResult",
+        "example": {
+          "char_end": 705,
+          "char_start": 620,
+          "chunk_id": "cb49ef2a-b6d5-463d-877b-5c2851f499a9:3",
+          "chunk_index": 3,
+          "doc_id": "cb49ef2a-b6d5-463d-877b-5c2851f499a9",
+          "doc_type": "txt",
+          "filename": "architecture-notes.txt",
+          "metadata": {
+            "section": "failover"
+          },
+          "score": 0.93,
+          "text": "PostgreSQL failover requires synchronized cutover windows."
+        }
+      },
+      "Citation": {
+        "properties": {
+          "citation_index": {
+            "type": "integer",
+            "title": "Citation Index"
+          },
+          "chunk_id": {
+            "type": "string",
+            "title": "Chunk Id"
+          },
+          "doc_id": {
+            "type": "string",
+            "title": "Doc Id"
+          },
+          "filename": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Filename"
+          },
+          "source_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Url"
+          },
+          "char_start": {
+            "type": "integer",
+            "title": "Char Start"
+          },
+          "char_end": {
+            "type": "integer",
+            "title": "Char End"
+          },
+          "score": {
+            "type": "number",
+            "title": "Score"
+          }
+        },
+        "type": "object",
+        "required": [
+          "citation_index",
+          "chunk_id",
+          "doc_id",
+          "filename",
+          "source_url",
+          "char_start",
+          "char_end",
+          "score"
+        ],
+        "title": "Citation"
+      },
+      "CitedChunk": {
+        "properties": {
+          "citation_index": {
+            "type": "integer",
+            "title": "Citation Index"
+          },
+          "chunk_id": {
+            "type": "string",
+            "title": "Chunk Id"
+          },
+          "doc_id": {
+            "type": "string",
+            "title": "Doc Id"
+          },
+          "filename": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Filename"
+          },
+          "source_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Url"
+          },
+          "char_start": {
+            "type": "integer",
+            "title": "Char Start"
+          },
+          "char_end": {
+            "type": "integer",
+            "title": "Char End"
+          },
+          "score": {
+            "type": "number",
+            "title": "Score"
+          }
+        },
+        "type": "object",
+        "required": [
+          "citation_index",
+          "chunk_id",
+          "doc_id",
+          "filename",
+          "source_url",
+          "char_start",
+          "char_end",
+          "score"
+        ],
+        "title": "CitedChunk",
+        "example": {
+          "char_end": 705,
+          "char_start": 620,
+          "chunk_id": "cb49ef2a-b6d5-463d-877b-5c2851f499a9:3",
+          "citation_index": 1,
+          "doc_id": "cb49ef2a-b6d5-463d-877b-5c2851f499a9",
+          "filename": "architecture-notes.txt",
+          "score": 0.93
+        }
+      },
+      "DocumentListResponse": {
+        "properties": {
+          "documents": {
+            "items": {
+              "$ref": "#/components/schemas/DocumentStatusResponse"
+            },
+            "type": "array",
+            "title": "Documents"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "page": {
+            "type": "integer",
+            "title": "Page"
+          },
+          "page_size": {
+            "type": "integer",
+            "title": "Page Size"
+          },
+          "total_pages": {
+            "type": "integer",
+            "title": "Total Pages"
+          }
+        },
+        "type": "object",
+        "required": [
+          "documents",
+          "total",
+          "page",
+          "page_size",
+          "total_pages"
+        ],
+        "title": "DocumentListResponse",
+        "example": {
+          "documents": [
+            {
+              "age_seconds": 120,
+              "created_at": "2026-04-05T09:00:00Z",
+              "doc_id": "cb49ef2a-b6d5-463d-877b-5c2851f499a9",
+              "doc_type": "txt",
+              "entities_upserted": 12,
+              "filename": "architecture-notes.txt",
+              "is_queryable": true,
+              "pipeline_ms": 2410,
+              "relations_upserted": 8,
+              "size_bytes": 4312,
+              "status": "completed",
+              "total_chunks": 18,
+              "total_vectors": 18,
+              "updated_at": "2026-04-05T09:02:00Z"
+            }
+          ],
+          "page": 1,
+          "page_size": 10,
+          "total": 1,
+          "total_pages": 1
+        }
+      },
+      "DocumentStatus": {
+        "type": "string",
+        "enum": [
+          "pending",
+          "processing",
+          "completed",
+          "failed"
+        ],
+        "title": "DocumentStatus"
+      },
+      "DocumentStatusResponse": {
+        "properties": {
+          "doc_id": {
+            "type": "string",
+            "title": "Doc Id"
+          },
+          "filename": {
+            "type": "string",
+            "title": "Filename"
+          },
+          "doc_type": {
+            "$ref": "#/components/schemas/DocumentType"
+          },
+          "status": {
+            "$ref": "#/components/schemas/DocumentStatus"
+          },
+          "source_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Url"
+          },
+          "size_bytes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Size Bytes"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "total_chunks": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Chunks"
+          },
+          "total_vectors": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total Vectors"
+          },
+          "entities_upserted": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Entities Upserted"
+          },
+          "relations_upserted": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Relations Upserted"
+          },
+          "pipeline_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pipeline Ms"
+          },
+          "age_seconds": {
+            "type": "integer",
+            "title": "Age Seconds"
+          },
+          "is_queryable": {
+            "type": "boolean",
+            "title": "Is Queryable"
+          }
+        },
+        "type": "object",
+        "required": [
+          "doc_id",
+          "filename",
+          "doc_type",
+          "status",
+          "source_url",
+          "size_bytes",
+          "created_at",
+          "updated_at",
+          "error",
+          "total_chunks",
+          "total_vectors",
+          "entities_upserted",
+          "relations_upserted",
+          "pipeline_ms",
+          "age_seconds",
+          "is_queryable"
+        ],
+        "title": "DocumentStatusResponse",
+        "example": {
+          "age_seconds": 120,
+          "created_at": "2026-04-05T09:00:00Z",
+          "doc_id": "cb49ef2a-b6d5-463d-877b-5c2851f499a9",
+          "doc_type": "txt",
+          "entities_upserted": 12,
+          "filename": "architecture-notes.txt",
+          "is_queryable": true,
+          "pipeline_ms": 2410,
+          "relations_upserted": 8,
+          "size_bytes": 4312,
+          "status": "completed",
+          "total_chunks": 18,
+          "total_vectors": 18,
+          "updated_at": "2026-04-05T09:02:00Z"
+        }
+      },
+      "DocumentType": {
+        "type": "string",
+        "enum": [
+          "pdf",
+          "docx",
+          "txt",
+          "url"
+        ],
+        "title": "DocumentType"
+      },
+      "EntityLookupResult": {
+        "properties": {
+          "entity": {
+            "$ref": "#/components/schemas/EntityNode"
+          },
+          "direct_relations": {
+            "items": {
+              "$ref": "#/components/schemas/RelationEdge"
+            },
+            "type": "array",
+            "title": "Direct Relations"
+          },
+          "mentioned_in": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Mentioned In"
+          },
+          "total_relations": {
+            "type": "integer",
+            "title": "Total Relations"
+          }
+        },
+        "type": "object",
+        "required": [
+          "entity",
+          "direct_relations",
+          "mentioned_in",
+          "total_relations"
+        ],
+        "title": "EntityLookupResult",
+        "example": {
+          "direct_relations": [
+            {
+              "chunk_id": "chunk-1",
+              "context": "Profile evidence.",
+              "doc_id": "doc-1",
+              "relation": "BORN_IN",
+              "source": "Rishi Mehta",
+              "target": "Gujarat"
+            }
+          ],
+          "entity": {
+            "description": "Principal engineer and author.",
+            "doc_count": 5,
+            "entity_type": "PERSON",
+            "name": "Rishi Mehta"
+          },
+          "mentioned_in": [
+            "doc-1",
+            "doc-2"
+          ],
+          "total_relations": 1
+        }
+      },
+      "EntityNode": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "entity_type": {
+            "type": "string",
+            "title": "Entity Type"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "doc_count": {
+            "type": "integer",
+            "title": "Doc Count",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "entity_type"
+        ],
+        "title": "EntityNode",
+        "example": {
+          "description": "Principal engineer and author.",
+          "doc_count": 5,
+          "entity_type": "PERSON",
+          "name": "Rishi Mehta"
+        }
+      },
+      "ExploreRequest": {
+        "properties": {
+          "entity_name": {
+            "type": "string",
+            "title": "Entity Name"
+          },
+          "hop_depth": {
+            "$ref": "#/components/schemas/HopDepth",
+            "default": 1
+          },
+          "relation_types": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Relation Types"
+          },
+          "entity_types": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Entity Types"
+          },
+          "limit": {
+            "type": "integer",
+            "maximum": 200.0,
+            "minimum": 1.0,
+            "title": "Limit",
+            "default": 100
+          },
+          "layout_hint": {
+            "type": "string",
+            "title": "Layout Hint",
+            "default": "force"
+          }
+        },
+        "type": "object",
+        "required": [
+          "entity_name"
+        ],
+        "title": "ExploreRequest",
+        "example": {
+          "entity_name": "Rishi Mehta",
+          "entity_types": [
+            "PERSON",
+            "LOCATION",
+            "ORGANIZATION"
+          ],
+          "hop_depth": 2,
+          "layout_hint": "force",
+          "limit": 100,
+          "relation_types": [
+            "BORN_IN",
+            "WORKED_AT"
+          ]
+        }
+      },
+      "ExploreResponse": {
+        "properties": {
+          "request": {
+            "$ref": "#/components/schemas/ExploreRequest"
+          },
+          "graph": {
+            "$ref": "#/components/schemas/VizGraph"
+          },
+          "traversal_ms": {
+            "type": "integer",
+            "title": "Traversal Ms"
+          },
+          "cypher_used": {
+            "type": "string",
+            "title": "Cypher Used"
+          }
+        },
+        "type": "object",
+        "required": [
+          "request",
+          "graph",
+          "traversal_ms",
+          "cypher_used"
+        ],
+        "title": "ExploreResponse",
+        "example": {
+          "cypher_used": "MATCH path = ... RETURN path",
+          "graph": {
+            "center_node": "Rishi Mehta",
+            "edges": [],
+            "hop_depth": 1,
+            "layout_hint": "force",
+            "nodes": [],
+            "total_edges": 0,
+            "total_nodes": 0
+          },
+          "request": {
+            "entity_name": "Rishi Mehta",
+            "entity_types": [
+              "PERSON",
+              "LOCATION"
+            ],
+            "hop_depth": 1,
+            "layout_hint": "force",
+            "limit": 100,
+            "relation_types": [
+              "BORN_IN"
+            ]
+          },
+          "traversal_ms": 22
+        }
+      },
+      "FusionRequest": {
+        "properties": {
+          "query": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Query"
+          },
+          "top_k": {
+            "type": "integer",
+            "maximum": 20.0,
+            "minimum": 1.0,
+            "title": "Top K",
+            "default": 10
+          },
+          "top_n_rerank": {
+            "type": "integer",
+            "maximum": 20.0,
+            "minimum": 1.0,
+            "title": "Top N Rerank",
+            "default": 5
+          },
+          "score_threshold": {
+            "type": "number",
+            "title": "Score Threshold",
+            "default": 0.0
+          },
+          "filters": {
+            "$ref": "#/components/schemas/SearchFilter"
+          },
+          "use_hybrid": {
+            "type": "boolean",
+            "title": "Use Hybrid",
+            "default": true
+          },
+          "semantic_weight": {
+            "type": "number",
+            "title": "Semantic Weight",
+            "default": 0.7
+          },
+          "bm25_weight": {
+            "type": "number",
+            "title": "Bm25 Weight",
+            "default": 0.3
+          },
+          "max_total_chars": {
+            "type": "integer",
+            "minimum": 1000.0,
+            "title": "Max Total Chars",
+            "default": 14000
+          },
+          "rag_char_budget": {
+            "type": "integer",
+            "minimum": 500.0,
+            "title": "Rag Char Budget",
+            "default": 9000
+          },
+          "graph_char_budget": {
+            "type": "integer",
+            "minimum": 200.0,
+            "title": "Graph Char Budget",
+            "default": 4000
+          },
+          "graph_first": {
+            "type": "boolean",
+            "title": "Graph First",
+            "default": false
+          },
+          "include_reasoning": {
+            "type": "boolean",
+            "title": "Include Reasoning",
+            "default": false
+          },
+          "include_sources": {
+            "type": "boolean",
+            "title": "Include Sources",
+            "default": true
+          },
+          "run_graph": {
+            "type": "boolean",
+            "title": "Run Graph",
+            "default": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "query"
+        ],
+        "title": "FusionRequest",
+        "example": {
+          "bm25_weight": 0.3,
+          "filters": {
+            "doc_ids": [
+              "cb49ef2a-b6d5-463d-877b-5c2851f499a9"
+            ],
+            "doc_types": [
+              "txt"
+            ],
+            "filename": "architecture-notes"
+          },
+          "graph_char_budget": 4000,
+          "graph_first": false,
+          "include_reasoning": false,
+          "include_sources": true,
+          "max_total_chars": 14000,
+          "query": "Summarize architectural risks using docs and graph",
+          "rag_char_budget": 9000,
+          "run_graph": true,
+          "score_threshold": 0.0,
+          "semantic_weight": 0.7,
+          "top_k": 10,
+          "top_n_rerank": 5,
+          "use_hybrid": true
+        }
+      },
+      "FusionResponse": {
+        "properties": {
+          "query": {
+            "type": "string",
+            "title": "Query"
+          },
+          "answer": {
+            "type": "string",
+            "title": "Answer"
+          },
+          "reasoning": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reasoning"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/CitedChunk"
+            },
+            "type": "array",
+            "title": "Sources"
+          },
+          "citation_map": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/ChunkResult"
+            },
+            "type": "object",
+            "title": "Citation Map"
+          },
+          "fusion_strategy": {
+            "type": "string",
+            "title": "Fusion Strategy"
+          },
+          "graph_intent": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Graph Intent"
+          },
+          "graph_confidence": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Graph Confidence"
+          },
+          "resolved_entities": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Resolved Entities"
+          },
+          "unresolved_entities": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Unresolved Entities"
+          },
+          "rag_retrieval_ms": {
+            "type": "integer",
+            "title": "Rag Retrieval Ms"
+          },
+          "graph_retrieval_ms": {
+            "type": "integer",
+            "title": "Graph Retrieval Ms"
+          },
+          "fusion_ms": {
+            "type": "integer",
+            "title": "Fusion Ms"
+          },
+          "generate_ms": {
+            "type": "integer",
+            "title": "Generate Ms"
+          },
+          "total_ms": {
+            "type": "integer",
+            "title": "Total Ms"
+          },
+          "rag_chunks_used": {
+            "type": "integer",
+            "title": "Rag Chunks Used"
+          },
+          "graph_entities_used": {
+            "type": "integer",
+            "title": "Graph Entities Used"
+          },
+          "graph_relations_used": {
+            "type": "integer",
+            "title": "Graph Relations Used"
+          },
+          "llm_model": {
+            "type": "string",
+            "title": "Llm Model"
+          }
+        },
+        "type": "object",
+        "required": [
+          "query",
+          "answer",
+          "reasoning",
+          "sources",
+          "citation_map",
+          "fusion_strategy",
+          "graph_intent",
+          "graph_confidence",
+          "resolved_entities",
+          "unresolved_entities",
+          "rag_retrieval_ms",
+          "graph_retrieval_ms",
+          "fusion_ms",
+          "generate_ms",
+          "total_ms",
+          "rag_chunks_used",
+          "graph_entities_used",
+          "graph_relations_used",
+          "llm_model"
+        ],
+        "title": "FusionResponse",
+        "example": {
+          "answer": "The highest risk is failover timing, with graph dependencies around shared services.",
+          "citation_map": {},
+          "fusion_ms": 3,
+          "fusion_strategy": "fused",
+          "generate_ms": 18,
+          "graph_confidence": 0.9,
+          "graph_entities_used": 4,
+          "graph_intent": "find_connection",
+          "graph_relations_used": 3,
+          "graph_retrieval_ms": 28,
+          "llm_model": "openrouter/test-model",
+          "query": "Summarize architectural risks using docs and graph",
+          "rag_chunks_used": 3,
+          "rag_retrieval_ms": 40,
+          "resolved_entities": [
+            "PostgreSQL",
+            "Failover"
+          ],
+          "sources": [],
+          "total_ms": 90,
+          "unresolved_entities": []
+        }
+      },
+      "GoogleAuthCallbackResponse": {
+        "properties": {
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "access_token": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Access Token"
+          },
+          "refresh_token": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Refresh Token"
+          },
+          "instruction": {
+            "type": "string",
+            "title": "Instruction"
+          }
+        },
+        "type": "object",
+        "required": [
+          "message",
+          "access_token",
+          "refresh_token",
+          "instruction"
+        ],
+        "title": "GoogleAuthCallbackResponse",
+        "example": {
+          "access_token": "ya29.a0AbC...",
+          "instruction": "Copy GOOGLE_REFRESH_TOKEN to your .env file to persist authorization",
+          "message": "Authorization successful",
+          "refresh_token": "1//0gAbC..."
+        }
+      },
+      "GoogleAuthEntryResponse": {
+        "properties": {
+          "auth_url": {
+            "type": "string",
+            "title": "Auth Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "auth_url"
+        ],
+        "title": "GoogleAuthEntryResponse",
+        "example": {
+          "auth_url": "https://accounts.google.com/o/oauth2/v2/auth?client_id=..."
+        }
+      },
+      "GraphOverview": {
+        "properties": {
+          "graph": {
+            "$ref": "#/components/schemas/VizGraph"
+          },
+          "stats": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Stats"
+          },
+          "entity_types": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Entity Types"
+          },
+          "top_entities": {
+            "items": {
+              "$ref": "#/components/schemas/VizNode"
+            },
+            "type": "array",
+            "title": "Top Entities"
+          }
+        },
+        "type": "object",
+        "required": [
+          "graph",
+          "stats",
+          "entity_types",
+          "top_entities"
+        ],
+        "title": "GraphOverview",
+        "example": {
+          "entity_types": {
+            "LOCATION": 20,
+            "ORGANIZATION": 30,
+            "PERSON": 40
+          },
+          "graph": {
+            "edges": [],
+            "layout_hint": "force",
+            "nodes": [],
+            "total_edges": 0,
+            "total_nodes": 0
+          },
+          "stats": {
+            "doc_count": 28,
+            "entity_count": 120,
+            "relation_count": 340
+          },
+          "top_entities": []
+        }
+      },
+      "GraphPath": {
+        "properties": {
+          "nodes": {
+            "items": {
+              "$ref": "#/components/schemas/EntityNode"
+            },
+            "type": "array",
+            "title": "Nodes"
+          },
+          "edges": {
+            "items": {
+              "$ref": "#/components/schemas/RelationEdge"
+            },
+            "type": "array",
+            "title": "Edges"
+          },
+          "path_length": {
+            "type": "integer",
+            "title": "Path Length"
+          },
+          "start_entity": {
+            "type": "string",
+            "title": "Start Entity"
+          },
+          "end_entity": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "End Entity"
+          }
+        },
+        "type": "object",
+        "required": [
+          "nodes",
+          "edges",
+          "path_length",
+          "start_entity",
+          "end_entity"
+        ],
+        "title": "GraphPath",
+        "example": {
+          "edges": [
+            {
+              "chunk_id": "chunk-1",
+              "context": "Profile evidence.",
+              "doc_id": "doc-1",
+              "relation": "BORN_IN",
+              "source": "Rishi Mehta",
+              "target": "Gujarat"
+            }
+          ],
+          "end_entity": "Gujarat",
+          "nodes": [
+            {
+              "doc_count": 2,
+              "entity_type": "PERSON",
+              "name": "Rishi Mehta"
+            },
+            {
+              "doc_count": 2,
+              "entity_type": "LOCATION",
+              "name": "Gujarat"
+            }
+          ],
+          "path_length": 1,
+          "start_entity": "Rishi Mehta"
+        }
+      },
+      "GraphQueryRequest": {
+        "properties": {
+          "query": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Query"
+          },
+          "max_hops": {
+            "type": "integer",
+            "maximum": 3.0,
+            "minimum": 1.0,
+            "title": "Max Hops",
+            "default": 2
+          },
+          "limit": {
+            "type": "integer",
+            "maximum": 200.0,
+            "minimum": 1.0,
+            "title": "Limit",
+            "default": 50
+          },
+          "return_viz": {
+            "type": "boolean",
+            "title": "Return Viz",
+            "default": true
+          },
+          "answer_query": {
+            "type": "boolean",
+            "title": "Answer Query",
+            "default": false
+          },
+          "include_reasoning": {
+            "type": "boolean",
+            "title": "Include Reasoning",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "query"
+        ],
+        "title": "GraphQueryRequest",
+        "example": {
+          "answer_query": true,
+          "include_reasoning": false,
+          "limit": 50,
+          "max_hops": 2,
+          "query": "How is Rishi Mehta connected to Gujarat?",
+          "return_viz": true
+        }
+      },
+      "GraphQueryResponse": {
+        "properties": {
+          "query": {
+            "type": "string",
+            "title": "Query"
+          },
+          "nl_result": {
+            "$ref": "#/components/schemas/NLGraphResponse"
+          },
+          "viz_graph": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/VizGraph"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "answer": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Answer"
+          },
+          "reasoning": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reasoning"
+          },
+          "translation_ms": {
+            "type": "integer",
+            "title": "Translation Ms"
+          },
+          "generation_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Generation Ms"
+          },
+          "total_ms": {
+            "type": "integer",
+            "title": "Total Ms"
+          }
+        },
+        "type": "object",
+        "required": [
+          "query",
+          "nl_result",
+          "viz_graph",
+          "answer",
+          "reasoning",
+          "translation_ms",
+          "generation_ms",
+          "total_ms"
+        ],
+        "title": "GraphQueryResponse",
+        "example": {
+          "answer": "Rishi Mehta is linked to Gujarat through a BORN_IN relation.",
+          "generation_ms": 18,
+          "nl_result": {
+            "confidence": 0.92,
+            "cypher_used": "MATCH path = ... RETURN path",
+            "execution_ms": 20,
+            "intent": "find_connection",
+            "original_query": "How is Rishi Mehta connected to Gujarat?",
+            "reasoning": "Both entities appear in relationship traversal requests.",
+            "resolved_entities": [
+              "Rishi Mehta",
+              "Gujarat"
+            ],
+            "result": {
+              "items": []
+            },
+            "total_ms": 34,
+            "translation_ms": 14,
+            "unresolved": []
+          },
+          "query": "How is Rishi Mehta connected to Gujarat?",
+          "total_ms": 56,
+          "translation_ms": 34,
+          "viz_graph": {
+            "center_node": "Rishi Mehta",
+            "edges": [],
+            "hop_depth": 2,
+            "layout_hint": "force",
+            "nodes": [],
+            "total_edges": 0,
+            "total_nodes": 0
+          }
+        }
+      },
+      "GraphSearchRequest": {
+        "properties": {
+          "entity_name": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Entity Name"
+          },
+          "hop_depth": {
+            "$ref": "#/components/schemas/HopDepth",
+            "default": 1
+          },
+          "relation_types": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Relation Types"
+          },
+          "entity_types": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Entity Types"
+          },
+          "limit": {
+            "type": "integer",
+            "maximum": 200.0,
+            "minimum": 1.0,
+            "title": "Limit",
+            "default": 50
+          }
+        },
+        "type": "object",
+        "required": [
+          "entity_name"
+        ],
+        "title": "GraphSearchRequest",
+        "example": {
+          "entity_name": "Rishi Mehta",
+          "entity_types": [
+            "PERSON",
+            "LOCATION",
+            "ORGANIZATION"
+          ],
+          "hop_depth": 2,
+          "limit": 50,
+          "relation_types": [
+            "BORN_IN",
+            "WORKED_AT"
+          ]
+        }
+      },
+      "GraphSearchResponse": {
+        "properties": {
+          "query": {
+            "$ref": "#/components/schemas/GraphSearchRequest"
+          },
+          "result": {
+            "$ref": "#/components/schemas/TraversalResult"
+          },
+          "cypher_used": {
+            "type": "string",
+            "title": "Cypher Used"
+          }
+        },
+        "type": "object",
+        "required": [
+          "query",
+          "result",
+          "cypher_used"
+        ],
+        "title": "GraphSearchResponse",
+        "example": {
+          "cypher_used": "MATCH path = ... RETURN path",
+          "query": {
+            "entity_name": "Rishi Mehta",
+            "entity_types": [
+              "PERSON",
+              "LOCATION"
+            ],
+            "hop_depth": 2,
+            "limit": 50,
+            "relation_types": [
+              "BORN_IN"
+            ]
+          },
+          "result": {
+            "edges": [],
+            "hop_depth": 2,
+            "nodes": [],
+            "paths": [],
+            "start_entity": "Rishi Mehta",
+            "total_paths": 0,
+            "traversal_ms": 24
+          }
+        }
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "HopDepth": {
+        "type": "integer",
+        "enum": [
+          1,
+          2,
+          3
+        ],
+        "title": "HopDepth"
+      },
+      "HybridSearchRequest": {
+        "properties": {
+          "query": {
+            "type": "string",
+            "title": "Query"
+          },
+          "top_k": {
+            "type": "integer",
+            "title": "Top K",
+            "default": 5
+          },
+          "score_threshold": {
+            "type": "number",
+            "title": "Score Threshold",
+            "default": 0.0
+          },
+          "filters": {
+            "$ref": "#/components/schemas/SearchFilter"
+          },
+          "semantic_weight": {
+            "type": "number",
+            "title": "Semantic Weight",
+            "default": 0.7
+          },
+          "bm25_weight": {
+            "type": "number",
+            "title": "Bm25 Weight",
+            "default": 0.3
+          },
+          "rrf_k": {
+            "type": "integer",
+            "title": "Rrf K",
+            "default": 60
+          }
+        },
+        "type": "object",
+        "required": [
+          "query"
+        ],
+        "title": "HybridSearchRequest",
+        "example": {
+          "bm25_weight": 0.3,
+          "filters": {
+            "doc_ids": [
+              "cb49ef2a-b6d5-463d-877b-5c2851f499a9"
+            ],
+            "doc_types": [
+              "txt"
+            ],
+            "filename": "architecture-notes"
+          },
+          "query": "Summarize failover strategy",
+          "rrf_k": 60,
+          "score_threshold": 0.0,
+          "semantic_weight": 0.7,
+          "top_k": 5
+        }
+      },
+      "HybridSearchResponse": {
+        "properties": {
+          "query": {
+            "type": "string",
+            "title": "Query"
+          },
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/ChunkResult"
+            },
+            "type": "array",
+            "title": "Results"
+          },
+          "total_returned": {
+            "type": "integer",
+            "title": "Total Returned"
+          },
+          "semantic_count": {
+            "type": "integer",
+            "title": "Semantic Count"
+          },
+          "bm25_count": {
+            "type": "integer",
+            "title": "Bm25 Count"
+          },
+          "overlap_count": {
+            "type": "integer",
+            "title": "Overlap Count"
+          },
+          "search_ms": {
+            "type": "integer",
+            "title": "Search Ms"
+          },
+          "semantic_weight": {
+            "type": "number",
+            "title": "Semantic Weight"
+          },
+          "bm25_weight": {
+            "type": "number",
+            "title": "Bm25 Weight"
+          }
+        },
+        "type": "object",
+        "required": [
+          "query",
+          "results",
+          "total_returned",
+          "semantic_count",
+          "bm25_count",
+          "overlap_count",
+          "search_ms",
+          "semantic_weight",
+          "bm25_weight"
+        ],
+        "title": "HybridSearchResponse",
+        "example": {
+          "bm25_count": 5,
+          "bm25_weight": 0.3,
+          "overlap_count": 2,
+          "query": "Summarize failover strategy",
+          "results": [
+            {
+              "char_end": 705,
+              "char_start": 620,
+              "chunk_id": "cb49ef2a-b6d5-463d-877b-5c2851f499a9:3",
+              "chunk_index": 3,
+              "doc_id": "cb49ef2a-b6d5-463d-877b-5c2851f499a9",
+              "doc_type": "txt",
+              "filename": "architecture-notes.txt",
+              "metadata": {
+                "section": "failover"
+              },
+              "score": 0.93,
+              "text": "PostgreSQL failover requires synchronized cutover windows."
+            }
+          ],
+          "search_ms": 36,
+          "semantic_count": 5,
+          "semantic_weight": 0.7,
+          "total_returned": 1
+        }
+      },
+      "IngestionSummary": {
+        "properties": {
+          "total_documents": {
+            "type": "integer",
+            "title": "Total Documents"
+          },
+          "by_status": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "By Status"
+          },
+          "by_type": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "By Type"
+          },
+          "total_chunks": {
+            "type": "integer",
+            "title": "Total Chunks"
+          },
+          "total_vectors": {
+            "type": "integer",
+            "title": "Total Vectors"
+          },
+          "total_entities": {
+            "type": "integer",
+            "title": "Total Entities"
+          },
+          "total_relations": {
+            "type": "integer",
+            "title": "Total Relations"
+          },
+          "storage_bytes": {
+            "type": "integer",
+            "title": "Storage Bytes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total_documents",
+          "by_status",
+          "by_type",
+          "total_chunks",
+          "total_vectors",
+          "total_entities",
+          "total_relations",
+          "storage_bytes"
+        ],
+        "title": "IngestionSummary",
+        "example": {
+          "by_status": {
+            "completed": 12,
+            "failed": 1,
+            "pending": 1,
+            "processing": 0
+          },
+          "by_type": {
+            "docx": 2,
+            "pdf": 4,
+            "txt": 7,
+            "url": 1
+          },
+          "storage_bytes": 1284354,
+          "total_chunks": 520,
+          "total_documents": 14,
+          "total_entities": 186,
+          "total_relations": 132,
+          "total_vectors": 520
+        }
+      },
+      "NLGraphRequest": {
+        "properties": {
+          "query": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Query"
+          },
+          "max_hops": {
+            "type": "integer",
+            "maximum": 3.0,
+            "minimum": 1.0,
+            "title": "Max Hops",
+            "default": 2
+          },
+          "limit": {
+            "type": "integer",
+            "maximum": 200.0,
+            "minimum": 1.0,
+            "title": "Limit",
+            "default": 50
+          }
+        },
+        "type": "object",
+        "required": [
+          "query"
+        ],
+        "title": "NLGraphRequest",
+        "example": {
+          "limit": 50,
+          "max_hops": 2,
+          "query": "How is Rishi Mehta connected to Gujarat?"
+        }
+      },
+      "NLGraphResponse": {
+        "properties": {
+          "original_query": {
+            "type": "string",
+            "title": "Original Query"
+          },
+          "intent": {
+            "type": "string",
+            "title": "Intent"
+          },
+          "confidence": {
+            "type": "number",
+            "title": "Confidence"
+          },
+          "reasoning": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reasoning"
+          },
+          "resolved_entities": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Resolved Entities"
+          },
+          "unresolved": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Unresolved"
+          },
+          "cypher_used": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cypher Used"
+          },
+          "result": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Result"
+          },
+          "translation_ms": {
+            "type": "integer",
+            "title": "Translation Ms"
+          },
+          "execution_ms": {
+            "type": "integer",
+            "title": "Execution Ms"
+          },
+          "total_ms": {
+            "type": "integer",
+            "title": "Total Ms"
+          }
+        },
+        "type": "object",
+        "required": [
+          "original_query",
+          "intent",
+          "confidence",
+          "reasoning",
+          "resolved_entities",
+          "unresolved",
+          "cypher_used",
+          "result",
+          "translation_ms",
+          "execution_ms",
+          "total_ms"
+        ],
+        "title": "NLGraphResponse",
+        "example": {
+          "confidence": 0.93,
+          "cypher_used": "MATCH path = ... RETURN path",
+          "execution_ms": 19,
+          "intent": "find_connection",
+          "original_query": "How is Rishi Mehta connected to Gujarat?",
+          "reasoning": "Both entities likely form a short path.",
+          "resolved_entities": [
+            "Rishi Mehta",
+            "Gujarat"
+          ],
+          "result": {
+            "items": []
+          },
+          "total_ms": 34,
+          "translation_ms": 15,
+          "unresolved": []
+        }
+      },
+      "PackedContext": {
+        "properties": {
+          "context_string": {
+            "type": "string",
+            "title": "Context String"
+          },
+          "cited_chunks": {
+            "items": {
+              "$ref": "#/components/schemas/Citation"
+            },
+            "type": "array",
+            "title": "Cited Chunks"
+          },
+          "citation_map": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Citation"
+            },
+            "type": "object",
+            "title": "Citation Map"
+          },
+          "total_chars": {
+            "type": "integer",
+            "title": "Total Chars"
+          },
+          "chunks_included": {
+            "type": "integer",
+            "title": "Chunks Included"
+          },
+          "chunks_dropped": {
+            "type": "integer",
+            "title": "Chunks Dropped"
+          }
+        },
+        "type": "object",
+        "required": [
+          "context_string",
+          "cited_chunks",
+          "citation_map",
+          "total_chars",
+          "chunks_included",
+          "chunks_dropped"
+        ],
+        "title": "PackedContext"
+      },
+      "PipelineResult": {
+        "properties": {
+          "doc_id": {
+            "type": "string",
+            "title": "Doc Id"
+          },
+          "total_chunks": {
+            "type": "integer",
+            "title": "Total Chunks"
+          },
+          "total_upserted": {
+            "type": "integer",
+            "title": "Total Upserted"
+          },
+          "entities_upserted": {
+            "type": "integer",
+            "title": "Entities Upserted"
+          },
+          "relations_upserted": {
+            "type": "integer",
+            "title": "Relations Upserted"
+          },
+          "status": {
+            "$ref": "#/components/schemas/DocumentStatus"
+          },
+          "duration_ms": {
+            "type": "integer",
+            "title": "Duration Ms"
+          }
+        },
+        "type": "object",
+        "required": [
+          "doc_id",
+          "total_chunks",
+          "total_upserted",
+          "entities_upserted",
+          "relations_upserted",
+          "status",
+          "duration_ms"
+        ],
+        "title": "PipelineResult"
+      },
+      "RAGEndpointRequest": {
+        "properties": {
+          "query": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Query"
+          },
+          "top_k": {
+            "type": "integer",
+            "maximum": 20.0,
+            "minimum": 1.0,
+            "title": "Top K",
+            "default": 10
+          },
+          "top_n_rerank": {
+            "type": "integer",
+            "maximum": 20.0,
+            "minimum": 1.0,
+            "title": "Top N Rerank",
+            "default": 5
+          },
+          "score_threshold": {
+            "type": "number",
+            "title": "Score Threshold",
+            "default": 0.0
+          },
+          "filters": {
+            "$ref": "#/components/schemas/SearchFilter"
+          },
+          "use_hybrid": {
+            "type": "boolean",
+            "title": "Use Hybrid",
+            "default": true
+          },
+          "semantic_weight": {
+            "type": "number",
+            "title": "Semantic Weight",
+            "default": 0.7
+          },
+          "bm25_weight": {
+            "type": "number",
+            "title": "Bm25 Weight",
+            "default": 0.3
+          },
+          "max_context_chars": {
+            "type": "integer",
+            "minimum": 500.0,
+            "title": "Max Context Chars",
+            "default": 12000
+          },
+          "include_reasoning": {
+            "type": "boolean",
+            "title": "Include Reasoning",
+            "default": false
+          },
+          "include_sources": {
+            "type": "boolean",
+            "title": "Include Sources",
+            "default": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "query"
+        ],
+        "title": "RAGEndpointRequest",
+        "example": {
+          "bm25_weight": 0.3,
+          "filters": {
+            "doc_ids": [
+              "cb49ef2a-b6d5-463d-877b-5c2851f499a9"
+            ],
+            "doc_types": [
+              "txt"
+            ],
+            "filename": "architecture-notes"
+          },
+          "include_reasoning": false,
+          "include_sources": true,
+          "max_context_chars": 12000,
+          "query": "What does the architecture doc say about PostgreSQL failover?",
+          "score_threshold": 0.0,
+          "semantic_weight": 0.7,
+          "top_k": 10,
+          "top_n_rerank": 5,
+          "use_hybrid": true
+        }
+      },
+      "RAGResponse": {
+        "properties": {
+          "query": {
+            "type": "string",
+            "title": "Query"
+          },
+          "answer": {
+            "type": "string",
+            "title": "Answer"
+          },
+          "reasoning": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reasoning"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/CitedChunk"
+            },
+            "type": "array",
+            "title": "Sources"
+          },
+          "citation_map": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/ChunkResult"
+            },
+            "type": "object",
+            "title": "Citation Map"
+          },
+          "strategy": {
+            "type": "string",
+            "title": "Strategy"
+          },
+          "retrieval_ms": {
+            "type": "integer",
+            "title": "Retrieval Ms"
+          },
+          "rerank_ms": {
+            "type": "integer",
+            "title": "Rerank Ms"
+          },
+          "generate_ms": {
+            "type": "integer",
+            "title": "Generate Ms"
+          },
+          "total_ms": {
+            "type": "integer",
+            "title": "Total Ms"
+          },
+          "llm_model": {
+            "type": "string",
+            "title": "Llm Model"
+          },
+          "embedding_model": {
+            "type": "string",
+            "title": "Embedding Model"
+          },
+          "chunks_retrieved": {
+            "type": "integer",
+            "title": "Chunks Retrieved"
+          },
+          "chunks_after_rerank": {
+            "type": "integer",
+            "title": "Chunks After Rerank"
+          },
+          "chunks_in_context": {
+            "type": "integer",
+            "title": "Chunks In Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "query",
+          "answer",
+          "reasoning",
+          "sources",
+          "citation_map",
+          "strategy",
+          "retrieval_ms",
+          "rerank_ms",
+          "generate_ms",
+          "total_ms",
+          "llm_model",
+          "embedding_model",
+          "chunks_retrieved",
+          "chunks_after_rerank",
+          "chunks_in_context"
+        ],
+        "title": "RAGResponse",
+        "example": {
+          "answer": "The document recommends coordinated cutover windows and rollback checkpoints.",
+          "chunks_after_rerank": 5,
+          "chunks_in_context": 3,
+          "chunks_retrieved": 8,
+          "citation_map": {
+            "1": {
+              "char_end": 705,
+              "char_start": 620,
+              "chunk_id": "cb49ef2a-b6d5-463d-877b-5c2851f499a9:3",
+              "chunk_index": 3,
+              "doc_id": "cb49ef2a-b6d5-463d-877b-5c2851f499a9",
+              "doc_type": "txt",
+              "filename": "architecture-notes.txt",
+              "metadata": {
+                "section": "failover"
+              },
+              "score": 0.93,
+              "text": "PostgreSQL failover requires synchronized cutover windows."
+            }
+          },
+          "embedding_model": "all-MiniLM-L6-v2",
+          "generate_ms": 23,
+          "llm_model": "openrouter/test-model",
+          "query": "Summarize failover approach",
+          "rerank_ms": 11,
+          "retrieval_ms": 31,
+          "sources": [
+            {
+              "char_end": 705,
+              "char_start": 620,
+              "chunk_id": "cb49ef2a-b6d5-463d-877b-5c2851f499a9:3",
+              "citation_index": 1,
+              "doc_id": "cb49ef2a-b6d5-463d-877b-5c2851f499a9",
+              "filename": "architecture-notes.txt",
+              "score": 0.93
+            }
+          ],
+          "strategy": "hybrid",
+          "total_ms": 65
+        }
+      },
+      "RelationEdge": {
+        "properties": {
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "target": {
+            "type": "string",
+            "title": "Target"
+          },
+          "relation": {
+            "type": "string",
+            "title": "Relation"
+          },
+          "context": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Context"
+          },
+          "doc_id": {
+            "type": "string",
+            "title": "Doc Id"
+          },
+          "chunk_id": {
+            "type": "string",
+            "title": "Chunk Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "source",
+          "target",
+          "relation",
+          "doc_id",
+          "chunk_id"
+        ],
+        "title": "RelationEdge",
+        "example": {
+          "chunk_id": "chunk-1",
+          "context": "Known birthplace from profile notes.",
+          "doc_id": "doc-1",
+          "relation": "BORN_IN",
+          "source": "Rishi Mehta",
+          "target": "Gujarat"
+        }
+      },
+      "RerankRequest": {
+        "properties": {
+          "query": {
+            "type": "string",
+            "title": "Query"
+          },
+          "top_k": {
+            "type": "integer",
+            "title": "Top K",
+            "default": 5
+          },
+          "score_threshold": {
+            "type": "number",
+            "title": "Score Threshold",
+            "default": 0.0
+          },
+          "filters": {
+            "$ref": "#/components/schemas/SearchFilter"
+          },
+          "semantic_weight": {
+            "type": "number",
+            "title": "Semantic Weight",
+            "default": 0.7
+          },
+          "bm25_weight": {
+            "type": "number",
+            "title": "Bm25 Weight",
+            "default": 0.3
+          },
+          "rrf_k": {
+            "type": "integer",
+            "title": "Rrf K",
+            "default": 60
+          },
+          "rerank_top_n": {
+            "type": "integer",
+            "title": "Rerank Top N",
+            "default": 5
+          },
+          "max_context_chars": {
+            "type": "integer",
+            "title": "Max Context Chars",
+            "default": 6000
+          },
+          "use_hybrid": {
+            "type": "boolean",
+            "title": "Use Hybrid",
+            "default": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "query"
+        ],
+        "title": "RerankRequest",
+        "example": {
+          "bm25_weight": 0.3,
+          "filters": {
+            "doc_ids": [
+              "cb49ef2a-b6d5-463d-877b-5c2851f499a9"
+            ],
+            "doc_types": [
+              "txt"
+            ],
+            "filename": "architecture-notes"
+          },
+          "max_context_chars": 6000,
+          "query": "What are migration risks?",
+          "rerank_top_n": 5,
+          "rrf_k": 60,
+          "score_threshold": 0.0,
+          "semantic_weight": 0.7,
+          "top_k": 10,
+          "use_hybrid": true
+        }
+      },
+      "RerankResponse": {
+        "properties": {
+          "query": {
+            "type": "string",
+            "title": "Query"
+          },
+          "packed_context": {
+            "$ref": "#/components/schemas/PackedContext"
+          },
+          "reranked_chunks": {
+            "items": {
+              "$ref": "#/components/schemas/ChunkResult"
+            },
+            "type": "array",
+            "title": "Reranked Chunks"
+          },
+          "total_returned": {
+            "type": "integer",
+            "title": "Total Returned"
+          },
+          "retrieval_ms": {
+            "type": "integer",
+            "title": "Retrieval Ms"
+          },
+          "rerank_ms": {
+            "type": "integer",
+            "title": "Rerank Ms"
+          },
+          "total_ms": {
+            "type": "integer",
+            "title": "Total Ms"
+          },
+          "backend_used": {
+            "type": "string",
+            "title": "Backend Used"
+          }
+        },
+        "type": "object",
+        "required": [
+          "query",
+          "packed_context",
+          "reranked_chunks",
+          "total_returned",
+          "retrieval_ms",
+          "rerank_ms",
+          "total_ms",
+          "backend_used"
+        ],
+        "title": "RerankResponse",
+        "example": {
+          "backend_used": "none",
+          "packed_context": {
+            "chunks_dropped": 0,
+            "chunks_included": 1,
+            "citation_map": {},
+            "cited_chunks": [],
+            "context_string": "[1] PostgreSQL failover requires synchronized cutover windows.",
+            "total_chars": 68
+          },
+          "query": "What are migration risks?",
+          "rerank_ms": 9,
+          "reranked_chunks": [
+            {
+              "char_end": 705,
+              "char_start": 620,
+              "chunk_id": "cb49ef2a-b6d5-463d-877b-5c2851f499a9:3",
+              "chunk_index": 3,
+              "doc_id": "cb49ef2a-b6d5-463d-877b-5c2851f499a9",
+              "doc_type": "txt",
+              "filename": "architecture-notes.txt",
+              "metadata": {
+                "section": "failover"
+              },
+              "score": 0.93,
+              "text": "PostgreSQL failover requires synchronized cutover windows."
+            }
+          ],
+          "retrieval_ms": 32,
+          "total_ms": 41,
+          "total_returned": 1
+        }
+      },
+      "SearchFilter": {
+        "properties": {
+          "doc_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Doc Ids"
+          },
+          "doc_types": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Doc Types"
+          },
+          "filename": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Filename"
+          }
+        },
+        "type": "object",
+        "title": "SearchFilter",
+        "example": {
+          "doc_ids": [
+            "cb49ef2a-b6d5-463d-877b-5c2851f499a9"
+          ],
+          "doc_types": [
+            "txt"
+          ],
+          "filename": "architecture-notes"
+        }
+      },
+      "SemanticSearchRequest": {
+        "properties": {
+          "query": {
+            "type": "string",
+            "title": "Query"
+          },
+          "top_k": {
+            "type": "integer",
+            "title": "Top K",
+            "default": 5
+          },
+          "score_threshold": {
+            "type": "number",
+            "title": "Score Threshold",
+            "default": 0.0
+          },
+          "filters": {
+            "$ref": "#/components/schemas/SearchFilter"
+          }
+        },
+        "type": "object",
+        "required": [
+          "query"
+        ],
+        "title": "SemanticSearchRequest",
+        "example": {
+          "filters": {
+            "doc_ids": [
+              "cb49ef2a-b6d5-463d-877b-5c2851f499a9"
+            ],
+            "doc_types": [
+              "txt"
+            ],
+            "filename": "architecture-notes"
+          },
+          "query": "What does the document say about failover?",
+          "score_threshold": 0.0,
+          "top_k": 5
+        }
+      },
+      "SemanticSearchResponse": {
+        "properties": {
+          "query": {
+            "type": "string",
+            "title": "Query"
+          },
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/ChunkResult"
+            },
+            "type": "array",
+            "title": "Results"
+          },
+          "total_returned": {
+            "type": "integer",
+            "title": "Total Returned"
+          },
+          "search_ms": {
+            "type": "integer",
+            "title": "Search Ms"
+          },
+          "model_used": {
+            "type": "string",
+            "title": "Model Used"
+          }
+        },
+        "type": "object",
+        "required": [
+          "query",
+          "results",
+          "total_returned",
+          "search_ms",
+          "model_used"
+        ],
+        "title": "SemanticSearchResponse",
+        "example": {
+          "model_used": "all-MiniLM-L6-v2",
+          "query": "What does the document say about failover?",
+          "results": [
+            {
+              "char_end": 705,
+              "char_start": 620,
+              "chunk_id": "cb49ef2a-b6d5-463d-877b-5c2851f499a9:3",
+              "chunk_index": 3,
+              "doc_id": "cb49ef2a-b6d5-463d-877b-5c2851f499a9",
+              "doc_type": "txt",
+              "filename": "architecture-notes.txt",
+              "metadata": {
+                "section": "failover"
+              },
+              "score": 0.93,
+              "text": "PostgreSQL failover requires synchronized cutover windows."
+            }
+          ],
+          "search_ms": 27,
+          "total_returned": 1
+        }
+      },
+      "SessionCreateRequest": {
+        "properties": {
+          "session_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Session Id"
+          }
+        },
+        "type": "object",
+        "title": "SessionCreateRequest",
+        "description": "Create-session request for chat session CRUD endpoints.",
+        "example": {
+          "session_id": "session-123"
+        }
+      },
+      "SessionDeleteResponse": {
+        "properties": {
+          "session_id": {
+            "type": "string",
+            "title": "Session Id"
+          },
+          "deleted": {
+            "type": "boolean",
+            "title": "Deleted"
+          }
+        },
+        "type": "object",
+        "required": [
+          "session_id",
+          "deleted"
+        ],
+        "title": "SessionDeleteResponse",
+        "description": "Delete-session response payload.",
+        "example": {
+          "deleted": true,
+          "session_id": "session-123"
+        }
+      },
+      "SessionDetail": {
+        "properties": {
+          "session_id": {
+            "type": "string",
+            "title": "Session Id"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "message_count": {
+            "type": "integer",
+            "title": "Message Count"
+          },
+          "approx_tokens": {
+            "type": "integer",
+            "title": "Approx Tokens"
+          },
+          "messages": {
+            "items": {
+              "$ref": "#/components/schemas/SessionMessage"
+            },
+            "type": "array",
+            "title": "Messages"
+          }
+        },
+        "type": "object",
+        "required": [
+          "session_id",
+          "created_at",
+          "updated_at",
+          "message_count",
+          "approx_tokens"
+        ],
+        "title": "SessionDetail",
+        "description": "Detailed session payload including message history.",
+        "example": {
+          "approx_tokens": 120,
+          "created_at": "2026-04-05T09:00:00Z",
+          "message_count": 2,
+          "messages": [
+            {
+              "content": "Summarize failover notes.",
+              "created_at": "2026-04-05T09:00:00Z",
+              "role": "user"
+            },
+            {
+              "content": "Key risk is cutover timing.",
+              "created_at": "2026-04-05T09:00:02Z",
+              "role": "assistant"
+            }
+          ],
+          "session_id": "session-123",
+          "updated_at": "2026-04-05T09:05:00Z"
+        }
+      },
+      "SessionListResponse": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "sessions": {
+            "items": {
+              "$ref": "#/components/schemas/SessionSummary"
+            },
+            "type": "array",
+            "title": "Sessions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "sessions"
+        ],
+        "title": "SessionListResponse",
+        "description": "Paginated-like response for listing sessions.",
+        "example": {
+          "sessions": [
+            {
+              "approx_tokens": 412,
+              "created_at": "2026-04-05T09:00:00Z",
+              "message_count": 6,
+              "session_id": "session-123",
+              "updated_at": "2026-04-05T09:05:00Z"
+            }
+          ],
+          "total": 1
+        }
+      },
+      "SessionMessage": {
+        "properties": {
+          "role": {
+            "type": "string",
+            "title": "Role"
+          },
+          "content": {
+            "type": "string",
+            "title": "Content"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "role",
+          "content"
+        ],
+        "title": "SessionMessage",
+        "description": "A single persisted conversation message.",
+        "example": {
+          "content": "Summarize the document.",
+          "role": "user"
+        }
+      },
+      "SessionSummary": {
+        "properties": {
+          "session_id": {
+            "type": "string",
+            "title": "Session Id"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          },
+          "message_count": {
+            "type": "integer",
+            "title": "Message Count"
+          },
+          "approx_tokens": {
+            "type": "integer",
+            "title": "Approx Tokens"
+          }
+        },
+        "type": "object",
+        "required": [
+          "session_id",
+          "created_at",
+          "updated_at",
+          "message_count",
+          "approx_tokens"
+        ],
+        "title": "SessionSummary",
+        "description": "Session metadata summary returned by list/get endpoints.",
+        "example": {
+          "approx_tokens": 412,
+          "created_at": "2026-04-05T09:00:00Z",
+          "message_count": 6,
+          "session_id": "session-123",
+          "updated_at": "2026-04-05T09:05:00Z"
+        }
+      },
+      "ToolExecuteRequest": {
+        "properties": {
+          "tool_name": {
+            "type": "string",
+            "title": "Tool Name"
+          },
+          "inputs": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Inputs"
+          }
+        },
+        "type": "object",
+        "required": [
+          "tool_name"
+        ],
+        "title": "ToolExecuteRequest",
+        "example": {
+          "inputs": {
+            "query": "latest FastAPI release notes",
+            "top_k": 3
+          },
+          "tool_name": "web_search"
+        }
+      },
+      "ToolParameter": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "type": {
+            "type": "string",
+            "title": "Type"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "required": {
+            "type": "boolean",
+            "title": "Required",
+            "default": true
+          },
+          "default": {
+            "title": "Default"
+          },
+          "enum": {
+            "anyOf": [
+              {
+                "items": {},
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Enum"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "type",
+          "description"
+        ],
+        "title": "ToolParameter"
+      },
+      "ToolResult": {
+        "properties": {
+          "tool_name": {
+            "type": "string",
+            "title": "Tool Name"
+          },
+          "success": {
+            "type": "boolean",
+            "title": "Success"
+          },
+          "result": {
+            "title": "Result"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "execution_ms": {
+            "type": "integer",
+            "title": "Execution Ms"
+          },
+          "metadata": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Metadata",
+            "default": {}
+          }
+        },
+        "type": "object",
+        "required": [
+          "tool_name",
+          "success",
+          "result",
+          "execution_ms"
+        ],
+        "title": "ToolResult"
+      },
+      "ToolSchema": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "parameters": {
+            "items": {
+              "$ref": "#/components/schemas/ToolParameter"
+            },
+            "type": "array",
+            "title": "Parameters"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "description",
+          "parameters"
+        ],
+        "title": "ToolSchema"
+      },
+      "TraversalResult": {
+        "properties": {
+          "start_entity": {
+            "type": "string",
+            "title": "Start Entity"
+          },
+          "hop_depth": {
+            "type": "integer",
+            "title": "Hop Depth"
+          },
+          "paths": {
+            "items": {
+              "$ref": "#/components/schemas/GraphPath"
+            },
+            "type": "array",
+            "title": "Paths"
+          },
+          "nodes": {
+            "items": {
+              "$ref": "#/components/schemas/EntityNode"
+            },
+            "type": "array",
+            "title": "Nodes"
+          },
+          "edges": {
+            "items": {
+              "$ref": "#/components/schemas/RelationEdge"
+            },
+            "type": "array",
+            "title": "Edges"
+          },
+          "total_paths": {
+            "type": "integer",
+            "title": "Total Paths"
+          },
+          "traversal_ms": {
+            "type": "integer",
+            "title": "Traversal Ms"
+          }
+        },
+        "type": "object",
+        "required": [
+          "start_entity",
+          "hop_depth",
+          "paths",
+          "nodes",
+          "edges",
+          "total_paths",
+          "traversal_ms"
+        ],
+        "title": "TraversalResult",
+        "example": {
+          "edges": [
+            {
+              "chunk_id": "chunk-1",
+              "context": "Profile evidence.",
+              "doc_id": "doc-1",
+              "relation": "BORN_IN",
+              "source": "Rishi Mehta",
+              "target": "Gujarat"
+            }
+          ],
+          "hop_depth": 2,
+          "nodes": [
+            {
+              "doc_count": 2,
+              "entity_type": "PERSON",
+              "name": "Rishi Mehta"
+            },
+            {
+              "doc_count": 1,
+              "entity_type": "LOCATION",
+              "name": "Gujarat"
+            }
+          ],
+          "paths": [],
+          "start_entity": "Rishi Mehta",
+          "total_paths": 1,
+          "traversal_ms": 26
+        }
+      },
+      "URLIngestRequest": {
+        "properties": {
+          "url": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Url"
+          },
+          "metadata": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Metadata"
+          }
+        },
+        "type": "object",
+        "required": [
+          "url"
+        ],
+        "title": "URLIngestRequest",
+        "example": {
+          "metadata": {
+            "source": "web",
+            "team": "platform"
+          },
+          "url": "https://example.com/migration-notes"
+        }
+      },
+      "UploadResponse": {
+        "properties": {
+          "doc_id": {
+            "type": "string",
+            "title": "Doc Id"
+          },
+          "filename": {
+            "type": "string",
+            "title": "Filename"
+          },
+          "doc_type": {
+            "$ref": "#/components/schemas/DocumentType"
+          },
+          "status": {
+            "$ref": "#/components/schemas/DocumentStatus"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          }
+        },
+        "type": "object",
+        "required": [
+          "doc_id",
+          "filename",
+          "doc_type",
+          "status",
+          "message"
+        ],
+        "title": "UploadResponse",
+        "example": {
+          "doc_id": "cb49ef2a-b6d5-463d-877b-5c2851f499a9",
+          "doc_type": "txt",
+          "filename": "architecture-notes.txt",
+          "message": "File uploaded and registered successfully",
+          "status": "pending"
+        }
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      },
+      "VizEdge": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "target": {
+            "type": "string",
+            "title": "Target"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "context": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Context"
+          },
+          "doc_id": {
+            "type": "string",
+            "title": "Doc Id"
+          },
+          "properties": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Properties"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "source",
+          "target",
+          "label",
+          "doc_id"
+        ],
+        "title": "VizEdge",
+        "example": {
+          "context": "Profile evidence",
+          "doc_id": "doc-1",
+          "id": "Rishi Mehta::BORN_IN::Gujarat",
+          "label": "BORN_IN",
+          "properties": {
+            "weight": 1.0
+          },
+          "source": "Rishi Mehta",
+          "target": "Gujarat"
+        }
+      },
+      "VizGraph": {
+        "properties": {
+          "nodes": {
+            "items": {
+              "$ref": "#/components/schemas/VizNode"
+            },
+            "type": "array",
+            "title": "Nodes"
+          },
+          "edges": {
+            "items": {
+              "$ref": "#/components/schemas/VizEdge"
+            },
+            "type": "array",
+            "title": "Edges"
+          },
+          "total_nodes": {
+            "type": "integer",
+            "title": "Total Nodes",
+            "default": 0
+          },
+          "total_edges": {
+            "type": "integer",
+            "title": "Total Edges",
+            "default": 0
+          },
+          "center_node": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Center Node"
+          },
+          "hop_depth": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hop Depth"
+          },
+          "layout_hint": {
+            "type": "string",
+            "title": "Layout Hint",
+            "default": "force"
+          }
+        },
+        "type": "object",
+        "title": "VizGraph",
+        "example": {
+          "center_node": "Rishi Mehta",
+          "edges": [
+            {
+              "context": "Profile evidence",
+              "doc_id": "doc-1",
+              "id": "Rishi Mehta::BORN_IN::Gujarat",
+              "label": "BORN_IN",
+              "properties": {},
+              "source": "Rishi Mehta",
+              "target": "Gujarat"
+            }
+          ],
+          "hop_depth": 1,
+          "layout_hint": "force",
+          "nodes": [
+            {
+              "doc_count": 2,
+              "entity_type": "PERSON",
+              "id": "Rishi Mehta",
+              "label": "Rishi Mehta",
+              "properties": {}
+            },
+            {
+              "doc_count": 1,
+              "entity_type": "LOCATION",
+              "id": "Gujarat",
+              "label": "Gujarat",
+              "properties": {}
+            }
+          ],
+          "total_edges": 1,
+          "total_nodes": 2
+        }
+      },
+      "VizNode": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "entity_type": {
+            "type": "string",
+            "title": "Entity Type"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "doc_count": {
+            "type": "integer",
+            "title": "Doc Count",
+            "default": 0
+          },
+          "properties": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Properties"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "label",
+          "entity_type"
+        ],
+        "title": "VizNode",
+        "example": {
+          "description": "Principal engineer and author.",
+          "doc_count": 5,
+          "entity_type": "PERSON",
+          "id": "Rishi Mehta",
+          "label": "Rishi Mehta",
+          "properties": {
+            "rank": 1
+          }
+        }
+      }
+    }
+  }
+}
